@@ -1,5 +1,6 @@
 import type { FirebaseApp } from 'firebase/app';
 import {
+  ensureInitialized,
   fetchAndActivate,
   getNumber,
   getRemoteConfig,
@@ -20,6 +21,15 @@ export function initRemoteConfig(
   remoteConfig.settings.fetchTimeoutMillis = 10_000;
   remoteConfig.defaultConfig = defaults;
   return remoteConfig;
+}
+
+/** Loads the last activated config from the SDK's local cache (works offline). */
+export async function loadCachedRemoteConfig(remoteConfig: RemoteConfig): Promise<void> {
+  try {
+    await ensureInitialized(remoteConfig);
+  } catch (error) {
+    console.warn('[Kalan] Remote Config cache unavailable; using defaults.', error);
+  }
 }
 
 /**

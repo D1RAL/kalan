@@ -62,6 +62,19 @@ export async function listDueFlashcards(now: number, materialId?: string): Promi
   return materialId ? due.filter((card) => card.materialId === materialId) : due;
 }
 
+/** Deck size and due-card count per material, for the library list. */
+export async function flashcardCounts(
+  now: number,
+): Promise<Record<string, { total: number; due: number }>> {
+  const counts: Record<string, { total: number; due: number }> = {};
+  for (const card of await (await getDb()).getAll('flashcards')) {
+    const entry = (counts[card.materialId] ??= { total: 0, due: 0 });
+    entry.total += 1;
+    if (card.dueAt <= now) entry.due += 1;
+  }
+  return counts;
+}
+
 /** Replaces a material's deck (regeneration resets review progress for that material). */
 export async function replaceFlashcards(
   materialId: string,

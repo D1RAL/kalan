@@ -18,7 +18,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "deploy": "npm run build && firebase deploy --only hosting"
+    "deploy": "npm run build && npx --yes firebase-tools deploy --only hosting"
   },
   "dependencies": {
     "firebase": "^13.4.0",

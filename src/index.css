@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+
+/*
+ * Design tokens. Components only use semantic colors (surface, ink, muted, line…), which switch
+ * with the system theme. System fonts only: no web-font download, the app stays light offline.
+ */
+@theme inline {
+  --color-canvas: var(--k-canvas);
+  --color-surface: var(--k-surface);
+  --color-raised: var(--k-raised);
+  --color-ink: var(--k-ink);
+  --color-muted: var(--k-muted);
+  --color-line: var(--k-line);
+  --color-line-strong: var(--k-line-strong);
+  --color-brand: var(--k-brand);
+  --color-brand-strong: var(--k-brand-strong);
+  --color-brand-ink: var(--k-brand-ink);
+  --color-brand-soft: var(--k-brand-soft);
+  --color-local: var(--k-local);
+  --color-local-soft: var(--k-local-soft);
+  --color-cloud: var(--k-cloud);
+  --color-cloud-soft: var(--k-cloud-soft);
+  --color-hybrid: var(--k-hybrid);
+  --color-hybrid-soft: var(--k-hybrid-soft);
+  --color-warn: var(--k-warn);
+  --color-warn-soft: var(--k-warn-soft);
+  --color-danger: var(--k-danger);
+  --color-danger-soft: var(--k-danger-soft);
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --k-canvas: #f4f6f5;
+  --k-surface: #ffffff;
+  --k-raised: #eef2f1;
+  --k-ink: #11201d;
+  --k-muted: #566663;
+  --k-line: #dde5e2;
+  --k-line-strong: #c3cecb;
+  --k-brand: #0f766e;
+  --k-brand-strong: #0b5f58;
+  --k-brand-ink: #ffffff;
+  --k-brand-soft: #d5f5ef;
+  --k-local: #047857;
+  --k-local-soft: #d8f5e8;
+  --k-cloud: #1d4ed8;
+  --k-cloud-soft: #dde8fd;
+  --k-hybrid: #6d28d9;
+  --k-hybrid-soft: #ece5fd;
+  --k-warn: #a24c06;
+  --k-warn-soft: #fcefd2;
+  --k-danger: #b91c1c;
+  --k-danger-soft: #fde4e4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --k-canvas: #0c1312;
+    --k-surface: #131c1b;
+    --k-raised: #1b2625;
+    --k-ink: #e6eeec;
+    --k-muted: #98a8a4;
+    --k-line: #26332f;
+    --k-line-strong: #3a4945;
+    --k-brand: #2dd4bf;
+    --k-brand-strong: #5eead4;
+    --k-brand-ink: #042f2c;
+    --k-brand-soft: #123a36;
+    --k-local: #4ade9f;
+    --k-local-soft: #123528;
+    --k-cloud: #8ab4ff;
+    --k-cloud-soft: #172a4d;
+    --k-hybrid: #c4a8ff;
+    --k-hybrid-soft: #2c2146;
+    --k-warn: #fbbf5e;
+    --k-warn-soft: #3a2a10;
+    --k-danger: #fca5a5;
+    --k-danger-soft: #3d1717;
+  }
+}
+
+body {
+  @apply bg-canvas text-ink font-sans antialiased;
+}

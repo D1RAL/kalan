@@ -96,6 +96,12 @@ describe('decideRoute — on-device-preferred tasks', () => {
     expect(d.reason.code).toBe('cloud-local-downloading');
   });
 
+  it('explains that the local model is not installed yet', () => {
+    const d = decideRoute(input({ onDevice: 'downloadable' }));
+    expect(d.mode).toBe(InferenceMode.PREFER_ON_DEVICE);
+    expect(d.reason.code).toBe('cloud-local-not-installed');
+  });
+
   it('waits for the download with Data Saver on', () => {
     const d = decideRoute(input({ onDevice: 'downloading', dataSaver: true }));
     expect(d.target).toBe('on-device');

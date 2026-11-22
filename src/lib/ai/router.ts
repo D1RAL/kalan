@@ -23,6 +23,7 @@ export type RouteReasonCode =
   | 'local-waiting-download'
   | 'cloud-long-input'
   | 'cloud-local-unavailable'
+  | 'cloud-local-not-installed'
   | 'cloud-local-downloading'
   | 'cloud-complex-task'
   | 'queue-offline'
@@ -145,7 +146,9 @@ export function decideRoute(input: RouteInput): RouteDecision {
     }
     if (onDevice === 'downloading' || onDevice === 'downloadable') {
       // PREFER_ON_DEVICE: the SDK uses the cloud now and switches to local as soon as it is ready.
-      return decision('cloud', InferenceMode.PREFER_ON_DEVICE, 'cloud-local-downloading');
+      const code =
+        onDevice === 'downloading' ? 'cloud-local-downloading' : 'cloud-local-not-installed';
+      return decision('cloud', InferenceMode.PREFER_ON_DEVICE, code);
     }
     return decision('cloud', InferenceMode.ONLY_IN_CLOUD, 'cloud-local-unavailable', {
       status: onDevice,

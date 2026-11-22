@@ -58,6 +58,7 @@ export function classifyAIError(error: unknown, online: boolean): KalanAIError {
     const status = httpStatus(error);
     if (status === 429 || /quota|resource.?exhausted/i.test(message)) return make('quota-exceeded');
     if (status === 401 || /app.?check/i.test(message)) return make('app-check');
+    if (status === 400 && /api key/i.test(message)) return make('api-not-enabled');
     if (error.code === AIErrorCode.API_NOT_ENABLED) {
       // The Chrome adapter reuses this code when the local Prompt API is missing.
       return make(

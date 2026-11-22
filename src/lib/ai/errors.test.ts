@@ -28,6 +28,9 @@ describe('classifyAIError', () => {
     );
     expect(classifyAIError(cloud, true).code).toBe('api-not-enabled');
     expect(classifyAIError(local, true).code).toBe('on-device-unavailable');
+    expect(classifyAIError(fetchError(400, 'API key not valid.'), true).code).toBe(
+      'api-not-enabled',
+    );
   });
 
   it('maps Prompt API exceptions', () => {

@@ -1,0 +1,92 @@
+# Decision log
+
+Short, dated records of technical choices. Newest last.
+
+### 2026-11-22: Stack: React 19, Vite 8, TypeScript 6 (strict), Tailwind 4
+
+TypeScript 7 (native) is out, but `typescript-eslint` 8.73 supports TypeScript `<6.1` only. Strict
+typing and linting matter more than compiler speed here, so we use TypeScript 6.0.
+
+### 2026-11-22: Firebase JS SDK 13.4, Gemini Developer API backend
+
+Hybrid inference needs `firebase/ai` ≥ 12.5. Version 13 uses `gemini-3.5-flash-lite` as the default
+cloud model for hybrid modes. The Gemini Developer API needs no billing account. The cloud model is set
+explicitly and can be overridden with the Remote Config parameter `cloud_model`.
+
+### 2026-11-22: The Smart Router is a pure function that also chooses the InferenceMode
+
+The router returns a target, an `InferenceMode` and a reason code. `ONLY_*` is used when the other
+backend is unacceptable, `PREFER_*` when an SDK fallback is fine. Being pure, it is exhaustively unit
+tested. Reasons are codes with parameters, so the UI can translate them.
+
+### 2026-11-22: Offline and Data Saver guarantees are enforced by Kalan, not delegated to the SDK
+
+The SDK sends `ONLY_ON_DEVICE` requests to the cloud when the Prompt API is missing, because it creates
+no adapter. The router never requests `ONLY_ON_DEVICE` without a local model, and `hybridClient`
+refuses it as a second safeguard.
+
+### 2026-11-22: One cached GenerativeModel per mode × output schema × languages × cloud model
+
+A model's hybrid configuration is fixed for its lifetime, as the docs state. Creating instances lazily
+and caching them keeps per-call routing cheap.
+
+### 2026-11-22: On-device availability probed through Chrome's `LanguageModel.availability()`
+
+The SDK exposes no public availability method; it calls `availability(createOptions)` internally. Kalan
+calls the same API with the same options: text only, `en`+`fr`, falling back to `en`. Overriding the
+SDK's default `expectedInputs` (text and image) avoids depending on multimodal support we don't use.
+
+### 2026-11-22: Plain JSON Schema for `responseConstraint`
+
+`Schema` instances compute `required` only in `toJSON()`. Serializing them gives the plain JSON Schema
+the docs show as valid for both backends. Schemas use no min/max keywords, so on-device constrained
+decoding stays compatible; zod enforces sizes instead.
+
+### 2026-11-22: Instructions inside the user prompt; temperature left at the default
+
+Hybrid mode ignores top-level model parameters, and on-device sessions handle system prompts
+differently, so one self-contained prompt behaves the same on both backends. Gemini 3 guidance is to
+keep the default temperature, so we don't override it.
+
+### 2026-11-22: zod validation, one correction retry, then cloud escalation when allowed
+
+Small models occasionally return truncated or empty JSON. A single retry with explicit problems fixes
+most cases. If both on-device attempts fail and the cloud is allowed, the task is re-run in the cloud,
+because the SDK does not fall back on on-device errors.
+
+### 2026-11-22: Map-reduce chunking for long notes when the cloud is off-limits
+
+Chunks are cut on paragraph and sentence boundaries and processed sequentially. Thresholds come from
+Remote Config and are clamped so a bad value cannot break routing.
+
+### 2026-11-22: Persistent queue in IndexedDB, re-routed on condition changes
+
+A task that cannot run is stored, not dropped. Coming back online, turning Data Saver off or Nano
+becoming available triggers `processQueue()`. With Data Saver on, the user can explicitly allow one
+cloud run.
+
+### 2026-11-22: App Check: reCAPTCHA Enterprise in production, debug provider only in dev builds
+
+The debug branch is guarded by `import.meta.env.DEV`, which Vite strips from production bundles. In
+dev without a site key, a no-op `CustomProvider` avoids loading reCAPTCHA with a fake key. Limited-use
+tokens (replay protection) are planned behind Remote Config (ROADMAP).
+
+### 2026-11-22: `idb` instead of Dexie; localStorage only for the Data Saver preference
+
+`idb` is a thin, typed wrapper that is sufficient for four stores. Everything that matters is in
+IndexedDB; only a per-device UI preference uses localStorage, wrapped in try/catch.
+
+### 2026-11-22: PWA precache and system fonts
+
+The app must reload with no connection, so the shell is precached. System fonts avoid a web-font
+download on metered connections.
+
+### 2026-11-22: Leitner boxes for review
+
+The Leitner system is transparent, easy to explain to students and fully offline. Box intervals are
+0, 1, 3, 7 and 16 days. SM-2 can come later if needed.
+
+### 2026-11-22: Data savings are an explicit estimate
+
+For on-device calls, bytes saved = UTF-8 size of the equivalent request and response bodies + 2 KB
+overhead. It is shown as "~X saved" and never presented as a measurement.

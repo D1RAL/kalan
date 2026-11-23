@@ -117,9 +117,12 @@ export const summaryTask: TaskDefinition<SummaryOutput> = {
   },
 };
 
-/** Flashcard count scaled to the amount of material: ~1 card per 500 characters, 4 to 15. */
+/**
+ * Flashcard count scaled to the amount of material: ~1 card per 250 characters, 2 to 15.
+ * Asking a small model for more cards than the notes support makes it invent filler cards.
+ */
 export function flashcardCountFor(chars: number): number {
-  return Math.min(15, Math.max(4, Math.round(chars / 500)));
+  return Math.min(15, Math.max(2, Math.round(chars / 250)));
 }
 
 /** Flashcards task. Chunked plans generate cards per chunk, then dedupe and cap the deck. */
@@ -204,7 +207,12 @@ export async function runTask<T>(
     (prompt, output) =>
       deps.generate(prompt, output, mode);
 
-  const done = (result: StructuredResult<T>, escalated: boolean): TaskRun<T> => {
+  // Keeps the on-device failure visible in the Router log when the cloud takes over (or fails too).
+  const localDetails = (localError?: KalanAIError) =>
+    localError ? { localErrorCode: localError.code, localErrorMessage: localError.message } : {};
+
+  const done = (result: StructuredResult<T>, localError?: KalanAIError): TaskRun<T> => {
+    const escalated = localError !== undefined;
     const run = {
       status: 'done' as const,
       data: result.data,
@@ -220,11 +228,12 @@ export async function runTask<T>(
       calls: run.calls.length,
       durationMs: run.durationMs,
       escalated,
+      ...localDetails(localError),
     });
     return run;
   };
 
-  const fail = (error: KalanAIError): TaskRun<T> => {
+  const fail = (error: KalanAIError, localError?: KalanAIError): TaskRun<T> => {
     if (isConnectivityError(error) && decision.target === 'cloud') {
       finish?.({ status: 'queued', errorCode: error.code });
       return {
@@ -237,14 +246,22 @@ export async function runTask<T>(
         },
       };
     }
-    finish?.({ status: 'error', errorCode: error.code });
+    finish?.({
+      status: 'error',
+      errorCode: error.code,
+      errorMessage: error.message,
+      ...localDetails(localError),
+    });
     throw error;
   };
 
   try {
-    return done(await task.run(text, plan, withMode(decision.mode)), false);
+    return done(await task.run(text, plan, withMode(decision.mode)));
   } catch (raw) {
     const error = classifyAIError(raw, context.online);
+    if (decision.target === 'on-device') {
+      console.warn(`[Kalan] On-device ${task.kind} failed (${error.code}): ${error.message}`);
+    }
     const canEscalate =
       decision.target === 'on-device' &&
       decision.cloudFallbackAllowed &&
@@ -252,9 +269,9 @@ export async function runTask<T>(
     if (!canEscalate) return fail(error);
     try {
       const cloudPlan: ExecutionPlan = { ...plan, strategy: 'single' };
-      return done(await task.run(text, cloudPlan, withMode(InferenceMode.ONLY_IN_CLOUD)), true);
+      return done(await task.run(text, cloudPlan, withMode(InferenceMode.ONLY_IN_CLOUD)), error);
     } catch (cloudRaw) {
-      return fail(classifyAIError(cloudRaw, context.online));
+      return fail(classifyAIError(cloudRaw, context.online), error);
     }
   }
 }

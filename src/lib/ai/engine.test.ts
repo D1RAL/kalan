@@ -103,9 +103,21 @@ describe('runTask', () => {
       source: mode === InferenceMode.ONLY_IN_CLOUD ? 'cloud' : 'on-device',
       durationMs: 5,
     }));
-    const run = await runTask(summaryTask, 'Notes', context(), { generate });
+    const finish = vi.fn();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const run = await runTask(summaryTask, 'Notes', context(), {
+      generate,
+      log: () => finish,
+    });
 
     expect(run).toMatchObject({ status: 'done', escalated: true, source: 'cloud' });
+    // The on-device cause stays visible, with an excerpt of the invalid answer.
+    expect(finish).toHaveBeenCalledWith(
+      expect.objectContaining({
+        localErrorCode: 'invalid-output',
+        localErrorMessage: expect.stringContaining('Output: "not json"'),
+      }),
+    );
     // Two on-device attempts (first answer + correction retry), then one cloud call.
     expect(generate.mock.calls.map(([, , mode]) => mode)).toEqual([
       InferenceMode.PREFER_ON_DEVICE,
@@ -171,8 +183,9 @@ describe('helpers', () => {
   });
 
   it('scales flashcards with the material length within bounds', () => {
-    expect(flashcardCountFor(100)).toBe(4);
-    expect(flashcardCountFor(4000)).toBe(8);
+    // Short notes get few cards, so a small model is not pushed to invent filler cards.
+    expect(flashcardCountFor(115)).toBe(2);
+    expect(flashcardCountFor(1341)).toBe(5);
     expect(flashcardCountFor(100000)).toBe(15);
   });
 });

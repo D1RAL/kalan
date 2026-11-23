@@ -33,8 +33,10 @@ export async function generateStructured<T>(
   const secondParse = parseStructured(second.text, schema);
   if (secondParse.ok) return { data: secondParse.data, calls: [first, second] };
 
+  // A short excerpt of the raw answer makes prompt problems diagnosable from the Router log.
+  const excerpt = second.text.replace(/\s+/g, ' ').trim().slice(0, 200);
   throw new KalanAIError(
     'invalid-output',
-    `Model output did not match the expected format: ${secondParse.issues.join('; ')}`,
+    `Model output did not match the expected format: ${secondParse.issues.join('; ')}. Output: "${excerpt}"`,
   );
 }

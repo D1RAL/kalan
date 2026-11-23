@@ -12,6 +12,10 @@ export interface RouterLogOutcome {
   /** True when the engine re-ran the task in the cloud after an on-device failure. */
   escalated?: boolean;
   errorCode?: KalanAIErrorCode;
+  errorMessage?: string;
+  /** Why the on-device attempt failed, when the cloud took over or failed afterwards. */
+  localErrorCode?: KalanAIErrorCode;
+  localErrorMessage?: string;
 }
 
 export interface RouterLogEntry {

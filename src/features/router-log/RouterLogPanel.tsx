@@ -25,11 +25,22 @@ function Outcome({ entry }: { entry: RouterLogEntry }) {
     <span className="flex flex-wrap items-center gap-2">
       {outcome.source && <SourceBadge source={outcome.source} />}
       <span className="text-muted">
-        {t('log.calls', { count: outcome.calls ?? 0 })} · {formatSeconds(outcome.durationMs ?? 0)}
+        {t(outcome.calls === 1 ? 'log.call' : 'log.calls', { count: outcome.calls ?? 0 })} ·{' '}
+        {formatSeconds(outcome.durationMs ?? 0)}
       </span>
       {outcome.escalated && <Pill tone="hybrid">{t('log.escalated')}</Pill>}
       {sdkFellBack && <Pill tone="hybrid">{t('log.sdkFallback')}</Pill>}
     </span>
+  );
+}
+
+/** Technical detail of a failure (error message, excerpt of an invalid model answer). */
+function Diagnostic({ title, detail }: { title?: string; detail?: string }) {
+  return (
+    <div className="bg-raised space-y-1 rounded-lg px-3 py-2 text-xs">
+      {title && <p className="text-hybrid font-medium">{title}</p>}
+      {detail && <p className="text-muted line-clamp-4 font-mono break-words">{detail}</p>}
+    </div>
   );
 }
 
@@ -57,6 +68,15 @@ function LogEntry({ entry }: { entry: RouterLogEntry }) {
         <span className="text-muted w-14 text-xs">{t('log.ran')}</span>
         <Outcome entry={entry} />
       </div>
+      {entry.outcome?.localErrorCode && (
+        <Diagnostic
+          title={t('log.localFailed', { code: entry.outcome.localErrorCode })}
+          detail={entry.outcome.localErrorMessage}
+        />
+      )}
+      {entry.outcome?.status === 'error' && entry.outcome.errorMessage && (
+        <Diagnostic detail={entry.outcome.errorMessage} />
+      )}
       <div className="text-muted flex flex-wrap gap-1.5 text-xs">
         <span>{context.online ? t('log.ctx.online') : t('log.ctx.offline')}</span>
         <span aria-hidden="true">·</span>

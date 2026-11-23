@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { SourceBadge, TargetPill } from '../../components/ai';
 import { CloseIcon, ListIcon } from '../../components/icons';
 import { Button, Pill, Spinner } from '../../components/ui';
-import { formatNumber, formatSeconds, formatTime, reasonText, t } from '../../i18n';
+import { formatNumber, formatSeconds, formatTime, plural, reasonText, t } from '../../i18n';
 import { routerLogStore, type RouterLogEntry } from '../../lib/ai/routerLog';
 import { useStore } from '../../lib/useStore';
 
@@ -25,7 +25,7 @@ function Outcome({ entry }: { entry: RouterLogEntry }) {
     <span className="flex flex-wrap items-center gap-2">
       {outcome.source && <SourceBadge source={outcome.source} />}
       <span className="text-muted">
-        {t(outcome.calls === 1 ? 'log.call' : 'log.calls', { count: outcome.calls ?? 0 })} ·{' '}
+        {plural(outcome.calls ?? 0, 'log.call', 'log.calls')} ·{' '}
         {formatSeconds(outcome.durationMs ?? 0)}
       </span>
       {outcome.escalated && <Pill tone="hybrid">{t('log.escalated')}</Pill>}

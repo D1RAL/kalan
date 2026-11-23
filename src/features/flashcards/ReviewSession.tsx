@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeftIcon, CheckIcon, WifiOffIcon } from '../../components/icons';
 import { Button, Panel, Pill, Spinner } from '../../components/ui';
-import { t } from '../../i18n';
+import { plural, t } from '../../i18n';
 import { listDueFlashcards, saveFlashcard } from '../../lib/storage/repositories';
 import type { Flashcard } from '../../lib/storage/types';
 import { scheduleReview, type ReviewGrade } from './leitner';
@@ -148,7 +148,7 @@ export function ReviewSession({
           </h2>
           {reviewed > 0 && (
             <p className="text-muted max-w-sm text-sm">
-              {t('review.done.body', { count: reviewed })}
+              {plural(reviewed, 'review.done.body.one', 'review.done.body')}
             </p>
           )}
           <Button variant="primary" onClick={onClose}>

@@ -4,6 +4,7 @@ import type { OnDeviceStatus } from './types';
 /** Minimal typing of Chrome's Prompt API entry point (not part of TypeScript's DOM lib). */
 interface PromptApi {
   availability(options?: LanguageModelCreateOptions): Promise<string>;
+  create(options?: LanguageModelCreateOptions): Promise<unknown>;
 }
 
 export interface OnDeviceCapability {
@@ -67,4 +68,32 @@ export async function probeOnDevice(): Promise<OnDeviceCapability> {
     }
   }
   return { status: 'unavailable', languages: ['en'] };
+}
+
+let warmSession: Promise<unknown> | null = null;
+
+/**
+ * Loads Gemini Nano into memory before the first request, so the student's first summary does
+ * not pay the model's cold start (first on-device call observed at ~54 s, the next at ~7 s, on a
+ * laptop RTX 3060).
+ *
+ * Chrome unloads the model when no session is alive; the SDK creates a session per request, so
+ * Kalan keeps one idle session open for the lifetime of the page. Inference itself still goes
+ * through Firebase AI Logic. Only call when `availability()` is `available` (no download, so no
+ * user activation needed).
+ *
+ * @returns the time the warm-up took in ms, or null if it was already done or impossible.
+ */
+export async function warmUpOnDevice(languages: readonly string[]): Promise<number | null> {
+  const api = promptApi();
+  if (!api || warmSession) return null;
+  const started = performance.now();
+  warmSession = api.create(textSessionOptions(languages));
+  try {
+    await warmSession;
+    return Math.round(performance.now() - started);
+  } catch (error) {
+    warmSession = null;
+    throw error;
+  }
 }

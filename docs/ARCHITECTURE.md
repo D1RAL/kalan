@@ -126,6 +126,18 @@ prompt is sent to both backends, so results are consistent. Instructions are par
 rather than `systemInstruction`, because in hybrid mode top-level model parameters are ignored and
 on-device sessions take system prompts differently.
 
+The notes come **before** the rules, so the rules are the last thing the model reads. Rules forbid
+questions or summaries about the notes themselves; on very short input a small model otherwise
+writes about the language, the format or the instructions. The output language is **detected**
+(English or French, `language.ts`) and stated explicitly, which Nano follows far more reliably than
+"the same language as the notes" when its session accepts both.
+
+### Warm-up
+
+The first on-device call pays the model's load into memory (~54 s observed versus ~7 s afterwards
+on a laptop RTX 3060). When Nano is `available`, Kalan opens one idle Prompt API session
+(`warmUpOnDevice`) to load it early and keep it loaded, and shows "Loading on-device AI…" meanwhile.
+
 ### Structured output on both backends
 
 `Schema.object(...)` (from `firebase/ai`) is passed as:

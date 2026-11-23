@@ -42,7 +42,11 @@ function OnDeviceHelp() {
 function OnDevicePill({ state, online }: { state: OnDeviceState; online: boolean }) {
   switch (state.status) {
     case 'available':
-      return (
+      return state.warmingUp ? (
+        <Pill tone="local" icon={<Spinner className="size-3" />}>
+          {t('status.onDevice.warmingUp')}
+        </Pill>
+      ) : (
         <Pill tone="local" icon={<ChipIcon />}>
           {t('status.onDevice.available')}
         </Pill>

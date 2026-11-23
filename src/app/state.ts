@@ -14,6 +14,8 @@ export interface OnDeviceState {
   languages: string[];
   /** Download progress 0..1 while Kalan tracks a download, otherwise null. */
   progress: number | null;
+  /** True while Gemini Nano is being loaded into memory (warm-up). */
+  warmingUp: boolean;
   error: string | null;
 }
 
@@ -21,6 +23,7 @@ export const onDeviceStore = createStore<OnDeviceState>({
   status: 'unknown',
   languages: ['en'],
   progress: null,
+  warmingUp: false,
   error: null,
 });
 

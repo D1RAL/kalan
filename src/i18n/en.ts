@@ -16,6 +16,7 @@ export const en = {
   'status.online': 'Online',
   'status.offline': 'Offline',
   'status.onDevice.available': 'On-device AI ready',
+  'status.onDevice.warmingUp': 'Loading on-device AI…',
   'status.onDevice.downloadable': 'On-device AI not installed',
   'status.onDevice.downloading': 'Downloading on-device AI',
   'status.onDevice.unavailable': 'On-device AI unavailable',
@@ -84,6 +85,7 @@ export const en = {
   'library.title': 'Your notes',
   'library.new': 'New notes',
   'library.empty': 'Notes you add appear here, saved on this device.',
+  'library.cards.one': '{count} card',
   'library.cards': '{count} cards',
   'library.due': '{count} due',
   'library.queued': 'queued',
@@ -92,6 +94,7 @@ export const en = {
   'home.body':
     'Paste your course notes and Kalan turns them into a summary and flashcards. The AI runs on your device whenever it can: your notes stay private, it works without internet and it does not eat your data plan.',
   'home.cta': 'Add your first notes',
+  'home.review.one': 'Review {count} due card',
   'home.review': 'Review {count} due cards',
   'home.feature.local.title': 'On-device first',
   'home.feature.local.body':
@@ -128,6 +131,7 @@ export const en = {
   'summary.keyPoints': 'Key points',
   'summary.empty': 'No summary yet.',
 
+  'flashcards.count.one': '{count} card',
   'flashcards.count': '{count} cards',
   'flashcards.review': 'Review {count} due',
   'flashcards.upToDate': 'All caught up',
@@ -144,6 +148,8 @@ export const en = {
   'review.good': 'Good',
   'review.easy': 'Easy',
   'review.done.title': 'Session complete',
+  'review.done.body.one':
+    'You reviewed {count} card. The next ones will be due in the coming days.',
   'review.done.body': 'You reviewed {count} cards. The next ones will be due in the coming days.',
   'review.nothing': 'Nothing to review right now.',
   'review.close': 'Back to notes',

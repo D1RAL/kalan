@@ -7,6 +7,7 @@ import {
   isRecoverableInCloud,
   type KalanAIError,
 } from './errors';
+import { detectLanguage } from './language';
 import { flashcardsPrompt, mergeSummariesPrompt, summaryPrompt } from './prompts';
 import { decideRoute, type RouteDecision } from './router';
 import type { RouterLogger } from './routerLog';
@@ -86,11 +87,12 @@ async function sequential<I, O>(items: readonly I[], fn: (item: I, index: number
 export const summaryTask: TaskDefinition<SummaryOutput> = {
   kind: 'summary',
   async run(text, plan, generate) {
+    const language = detectLanguage(text);
     const chunks = plan.strategy === 'chunked' ? chunkText(text, plan.chunkChars) : [text];
     if (chunks.length <= 1) {
       const single = await generateStructured(
         generate,
-        summaryPrompt(text),
+        summaryPrompt(text, { language }),
         'summary',
         summarySchema,
       );
@@ -99,14 +101,17 @@ export const summaryTask: TaskDefinition<SummaryOutput> = {
     const partials = await sequential(chunks, (chunk, index) =>
       generateStructured(
         generate,
-        summaryPrompt(chunk, { index, total: chunks.length }),
+        summaryPrompt(chunk, { part: { index, total: chunks.length }, language }),
         'summary',
         summarySchema,
       ),
     );
     const merged = await generateStructured(
       generate,
-      mergeSummariesPrompt(partials.map((p) => p.data)),
+      mergeSummariesPrompt(
+        partials.map((p) => p.data),
+        { language },
+      ),
       'summary',
       summarySchema,
     );
@@ -129,12 +134,13 @@ export function flashcardCountFor(chars: number): number {
 export const flashcardsTask: TaskDefinition<FlashcardsOutput> = {
   kind: 'flashcards',
   async run(text, plan, generate) {
+    const language = detectLanguage(text);
     const total = flashcardCountFor(text.length);
     const chunks = plan.strategy === 'chunked' ? chunkText(text, plan.chunkChars) : [text];
     if (chunks.length <= 1) {
       const single = await generateStructured(
         generate,
-        flashcardsPrompt(text, total),
+        flashcardsPrompt(text, total, { language }),
         'flashcards',
         flashcardsSchema,
       );
@@ -144,7 +150,7 @@ export const flashcardsTask: TaskDefinition<FlashcardsOutput> = {
     const parts = await sequential(chunks, (chunk, index) =>
       generateStructured(
         generate,
-        flashcardsPrompt(chunk, perChunk, { index, total: chunks.length }),
+        flashcardsPrompt(chunk, perChunk, { part: { index, total: chunks.length }, language }),
         'flashcards',
         flashcardsSchema,
       ),

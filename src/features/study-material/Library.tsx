@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { cx } from '../../components/cx';
 import { ClockIcon, PlusIcon } from '../../components/icons';
 import { Button } from '../../components/ui';
-import { t } from '../../i18n';
+import { plural, t } from '../../i18n';
 import { flashcardCounts, listJobs, listMaterials } from '../../lib/storage/repositories';
 import { useLiveQuery } from '../../lib/storage/useLiveQuery';
 
@@ -53,7 +53,9 @@ export function Library({ selectedId, onSelect, onNew }: LibraryProps) {
                   {material.title}
                 </span>
                 <span className="text-muted mt-1 flex items-center gap-2 text-xs">
-                  {count && <span>{t('library.cards', { count: count.total })}</span>}
+                  {count && (
+                    <span>{plural(count.total, 'library.cards.one', 'library.cards')}</span>
+                  )}
                   {count && count.due > 0 && (
                     <span className="text-brand font-medium">
                       {t('library.due', { count: count.due })}

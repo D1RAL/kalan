@@ -16,6 +16,16 @@ export function t(key: MessageKey, params?: MessageParams): string {
   );
 }
 
+/** Picks the singular or plural message for a count and fills `{count}`. */
+export function plural(
+  count: number,
+  one: MessageKey,
+  other: MessageKey,
+  params: MessageParams = {},
+): string {
+  return t(count === 1 ? one : other, { ...params, count });
+}
+
 /** Human-readable explanation of a Smart Router decision. */
 export function reasonText(reason: RouteReason): string {
   return t(`reason.${reason.code}`, reason.params);

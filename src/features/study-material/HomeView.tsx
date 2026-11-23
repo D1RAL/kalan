@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { BoltIcon, CardsIcon, ListIcon, PlusIcon, WifiOffIcon } from '../../components/icons';
 import { Button, Panel } from '../../components/ui';
-import { t } from '../../i18n';
+import { plural, t } from '../../i18n';
 import { listDueFlashcards } from '../../lib/storage/repositories';
 import { useLiveQuery } from '../../lib/storage/useLiveQuery';
 
@@ -28,7 +28,7 @@ export function HomeView({ onNew, onReview }: { onNew: () => void; onReview: () 
             </Button>
             {due && due.length > 0 && (
               <Button icon={<CardsIcon />} onClick={onReview}>
-                {t('home.review', { count: due.length })}
+                {plural(due.length, 'home.review.one', 'home.review')}
               </Button>
             )}
           </div>

@@ -20,8 +20,16 @@ describe('prompts', () => {
   });
 
   it('mentions the chunk position only for multi-part documents', () => {
-    expect(summaryPrompt('a', { index: 1, total: 3 })).toContain('part 2 of 3');
-    expect(summaryPrompt('a', { index: 0, total: 1 })).not.toContain('part 1 of 1');
+    expect(summaryPrompt('a', { part: { index: 1, total: 3 } })).toContain('part 2 of 3');
+    expect(summaryPrompt('a', { part: { index: 0, total: 1 } })).not.toContain('part 1 of 1');
+  });
+
+  it('states the detected output language explicitly', () => {
+    expect(flashcardsPrompt('notes', 2, { language: 'en' })).toContain(
+      'Write everything in English',
+    );
+    expect(summaryPrompt('notes', { language: 'fr' })).toContain('Write everything in French');
+    expect(summaryPrompt('notes')).toContain('same language as the notes');
   });
 
   it('appends the validation problems to the original prompt for the retry', () => {

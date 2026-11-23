@@ -1,7 +1,7 @@
 import type { TaskState } from '../../app/state';
 import { CardsIcon, CheckIcon, RefreshIcon } from '../../components/icons';
 import { Button, Panel, Pill } from '../../components/ui';
-import { t } from '../../i18n';
+import { plural, t } from '../../i18n';
 import type { Flashcard, QueuedJob, StudyMaterial } from '../../lib/storage/types';
 import { runMaterialTask } from '../study-material/generation';
 import { GenerationMetaLine, TaskStatus } from '../study-material/TaskStatus';
@@ -32,7 +32,7 @@ export function FlashcardsSection({
           <CardsIcon className="text-brand" /> {t('task.flashcards')}
           {cards.length > 0 && (
             <span className="text-muted text-sm font-normal">
-              {t('flashcards.count', { count: cards.length })}
+              {plural(cards.length, 'flashcards.count.one', 'flashcards.count')}
             </span>
           )}
         </h2>

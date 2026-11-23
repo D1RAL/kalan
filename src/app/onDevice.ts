@@ -1,4 +1,4 @@
-import { probeOnDevice } from '../lib/ai/capabilities';
+import { probeOnDevice, warmUpOnDevice } from '../lib/ai/capabilities';
 import { initializeOnDeviceModel } from '../lib/ai/hybridClient';
 import { onDeviceStore } from './state';
 
@@ -17,6 +17,20 @@ export async function refreshOnDevice(): Promise<void> {
   window.clearTimeout(pollTimer);
   if (capability.status === 'downloading') {
     pollTimer = window.setTimeout(() => void refreshOnDevice(), POLL_WHILE_DOWNLOADING_MS);
+  }
+  if (capability.status === 'available') void warmUp(capability.languages);
+}
+
+/** Loads Gemini Nano into memory once it is available, so the first task starts fast. */
+async function warmUp(languages: readonly string[]): Promise<void> {
+  onDeviceStore.set((s) => ({ ...s, warmingUp: true }));
+  try {
+    const ms = await warmUpOnDevice(languages);
+    if (ms !== null) console.info(`[Kalan] Gemini Nano loaded in ${ms} ms`);
+  } catch (error) {
+    console.warn('[Kalan] Gemini Nano warm-up failed; the first request will load it.', error);
+  } finally {
+    onDeviceStore.set((s) => ({ ...s, warmingUp: false }));
   }
 }
 

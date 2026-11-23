@@ -90,3 +90,23 @@ The Leitner system is transparent, easy to explain to students and fully offline
 
 For on-device calls, bytes saved = UTF-8 size of the equivalent request and response bodies + 2 KB
 overhead. It is shown as "~X saved" and never presented as a measurement.
+
+### 2026-11-23: Detect the notes' language and state it in the prompt
+
+First real runs on Gemini Nano: with an `en`+`fr` session and "write in the same language as the
+notes", English notes produced a French flashcard. Kalan now detects English or French from frequent
+function words (`language.ts`) and writes "Write everything in English/French" in the prompt.
+
+### 2026-11-23: Warm Gemini Nano up as soon as it is available
+
+The first on-device call took ~54 s against ~7 s for the next one, which is consistent with the model
+loading into memory. Chrome unloads the model when no session is alive, and the SDK creates one
+session per request, so Kalan opens one idle session through the Prompt API when the model is
+available (`warmUpOnDevice`) and shows "Loading on-device AI…" meanwhile. Inference still goes
+through Firebase AI Logic.
+
+### 2026-11-23: Fewer, grounded flashcards on short notes
+
+On 115 characters of notes, asking for at least 4 cards made Nano write cards about the notes'
+language and output format. Prompts now put the notes before the rules, forbid questions about the
+notes themselves and ask for "up to" N cards, with N ≈ 1 per 250 characters (2 to 15).

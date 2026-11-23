@@ -157,6 +157,8 @@ export const en = {
     'Firebase App Check rejected the request. In development, register your debug token (see README).',
   'error.api-not-enabled':
     'Firebase AI Logic is not set up for this project (API not enabled or invalid API key). See the README.',
+  'error.access-denied':
+    'Firebase denied access to the cloud model. Check that AI Logic is set up for this project and that App Check passes (in development, register your debug token). See the README.',
   'error.unknown': 'Something went wrong. Please try again.',
   'error.storage': 'Kalan could not open its local database. Check that site data is allowed.',
   'error.retry': 'Try again',

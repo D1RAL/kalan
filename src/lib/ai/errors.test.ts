@@ -33,6 +33,16 @@ describe('classifyAIError', () => {
     );
   });
 
+  it('reports a generic 403 as access denied (AI Logic setup or App Check)', () => {
+    const denied = fetchError(403, 'Permission denied on the service.');
+    expect(classifyAIError(denied, true).code).toBe('access-denied');
+    const disabled = new AIError(AIErrorCode.API_NOT_ENABLED, 'Enable the API', {
+      status: 403,
+      statusText: '',
+    });
+    expect(classifyAIError(disabled, true).code).toBe('api-not-enabled');
+  });
+
   it('maps Prompt API exceptions', () => {
     expect(classifyAIError(new DOMException('too big', 'QuotaExceededError'), true).code).toBe(
       'input-too-large',

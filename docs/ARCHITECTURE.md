@@ -164,6 +164,7 @@ characters, from 4 to 15.
 | `quota-exceeded`        | HTTP 429                                                                  | Message, suggest on-device                                             |
 | `app-check`             | HTTP 401/403 App Check                                                    | Message pointing to the debug-token setup                              |
 | `api-not-enabled`       | AI Logic API disabled, invalid API key                                    | Message pointing to the README                                         |
+| `access-denied`         | Generic HTTP 403 (AI Logic not set up, App Check attestation missing)     | Message: check AI Logic setup and the App Check debug token            |
 
 ## SDK behaviors that shaped the design
 

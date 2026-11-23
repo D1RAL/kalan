@@ -9,6 +9,7 @@ export type KalanAIErrorCode =
   | 'quota-exceeded'
   | 'app-check'
   | 'api-not-enabled'
+  | 'access-denied'
   | 'unknown';
 
 export class KalanAIError extends Error {
@@ -66,6 +67,9 @@ export function classifyAIError(error: unknown, online: boolean): KalanAIError {
       );
     }
     if (error.code === AIErrorCode.UNSUPPORTED) return make('on-device-unavailable');
+    // Generic 403 (e.g. "Permission denied on the service"): since App Check is enforced for
+    // AI Logic in every project, this usually means AI Logic setup or App Check attestation.
+    if (status === 403) return make('access-denied');
     if (!online || /failed to fetch|network/i.test(message)) return make('offline');
     return make('unknown');
   }

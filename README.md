@@ -163,7 +163,11 @@ Kalan ships with safe defaults. To tune the router without redeploying, create t
 ### 5. Enable Gemini Nano in Chrome
 
 1. Update Chrome (`chrome://settings/help`). Version 139 or later is required.
-2. Set `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` to **Enabled**, then restart Chrome.
+2. Enable the Prompt API flags, then click **Relaunch**:
+   - Recent Chrome (e.g. 158): set `chrome://flags/#prompt-api` and
+     `chrome://flags/#prompt-api-multimodal-input` to **Enabled**.
+   - Older Chrome (139–14x), as in Firebase's guide: set
+     `chrome://flags/#prompt-api-for-gemini-nano-multimodal-input` to **Enabled**.
 3. Hardware needed for the one-time download: about **22 GB** of free disk space, plus a GPU with more than
    4 GB of VRAM or 16 GB of RAM and 4 CPU cores, on Windows 10/11, macOS 13+ or Linux.
 4. In Kalan, click **Install** in the status bar. A progress bar shows the download, which can take

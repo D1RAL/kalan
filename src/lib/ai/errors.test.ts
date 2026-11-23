@@ -31,6 +31,8 @@ describe('classifyAIError', () => {
     expect(classifyAIError(fetchError(400, 'API key not valid.'), true).code).toBe(
       'api-not-enabled',
     );
+    const unfinished = fetchError(400, 'Firebase AI Logic genai config not found.');
+    expect(classifyAIError(unfinished, true).code).toBe('api-not-enabled');
   });
 
   it('reports a generic 403 as access denied (AI Logic setup or App Check)', () => {

@@ -133,3 +133,22 @@ sped up and labelled as such; the real durations are shown on screen.
    for the plan), the data-savings counter, Data Saver deferring cloud work.
 6. **Under the hood and close (17 s).** Firebase AI Logic hybrid SDK, both models, App Check,
    Remote Config; links to the live app and the code.
+
+## YouTube upload
+
+- **Visibility:** Public (the rules ask for a public video of at most 3 minutes; this one is 2:51).
+- **Title:** Kalan — offline-first AI study companion (Firebase AI Logic hybrid inference) #BuildHybridAI
+- **Description:**
+
+  > Kalan turns course notes, PDFs and photos of a notebook into summaries, flashcards and quizzes
+  > with Gemini Nano running on the device, and plans revision across courses with Gemini in the
+  > cloud. A Smart Router built on Firebase AI Logic hybrid inference decides, task by task, where
+  > each request runs: on the device, in the cloud, or later.
+  >
+  > Recorded on the real app in Chrome 158, on a laptop with Gemini Nano. AI waits are sped up and
+  > labelled; real durations are shown on screen. No voice-over: captions explain each step.
+  >
+  > Live app: https://kalan-f5bb0.web.app
+  > Code (Apache-2.0): https://github.com/D1RAL/kalan
+  >
+  > #BuildHybridAI #Firebase #GeminiNano

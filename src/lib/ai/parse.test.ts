@@ -114,4 +114,18 @@ describe('normalizers', () => {
     expect(out.questions[0]?.distractors).toEqual(['Nucleus', 'Ribosome', 'Golgi']);
     expect(quizSchema.safeParse({ questions: [q('Q?', [])] }).success).toBe(false);
   });
+
+  it('treats the same words in another order as the same answer', () => {
+    const out = normalizeQuiz({
+      questions: [
+        {
+          question: 'What are the reactants of photosynthesis?',
+          answer: 'Carbon dioxide and water',
+          distractors: ['Water and carbon dioxide', 'Glucose and oxygen', 'Oxygen and glucose'],
+          explanation: 'From the equation.',
+        },
+      ],
+    });
+    expect(out.questions[0]?.distractors).toEqual(['Glucose and oxygen']);
+  });
 });

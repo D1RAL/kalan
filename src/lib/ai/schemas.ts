@@ -100,6 +100,12 @@ const dedupeKey = (s: string) =>
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
 
+/**
+ * Key for short answers: the same words in any order are the same answer ("Glucose and oxygen"
+ * = "Oxygen and glucose"), so a reworded right answer is never offered as a wrong one.
+ */
+const answerKey = (s: string) => dedupeKey(s).split(' ').sort().join(' ');
+
 /** Removes duplicate key points (case/punctuation-insensitive) and caps the list. */
 export function normalizeSummary(output: SummaryOutput): SummaryOutput {
   const seen = new Set<string>();
@@ -137,9 +143,9 @@ export function normalizeQuiz(output: QuizOutput, max = MAX_QUIZ_QUESTIONS): Qui
   for (const q of output.questions) {
     const key = dedupeKey(q.question);
     if (!key || seen.has(key)) continue;
-    const used = new Set([dedupeKey(q.answer)]);
+    const used = new Set([answerKey(q.answer)]);
     const distractors = q.distractors.filter((d) => {
-      const dKey = dedupeKey(d);
+      const dKey = answerKey(d);
       if (!dKey || used.has(dKey)) return false;
       used.add(dKey);
       return true;

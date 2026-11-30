@@ -11,9 +11,11 @@ import { probeImageInput } from '../../lib/ai/capabilities';
 import {
   explainTask,
   flashcardsTask,
+  planLanguage,
   quizTask,
   resultSource,
   runTask,
+  studyPlanTask,
   summaryTask,
   transcribeTask,
   type EngineDeps,
@@ -22,6 +24,7 @@ import {
 } from '../../lib/ai/engine';
 import { classifyAIError } from '../../lib/ai/errors';
 import { generate } from '../../lib/ai/hybridClient';
+import { courseDigest, type PlanCourse } from '../../lib/ai/prompts';
 import { RESPONSE_SCHEMAS, toPlainJsonSchema } from '../../lib/ai/responseSchemas';
 import { decideRoute, type RouteReasonCode } from '../../lib/ai/router';
 import type { ExplainOutput, TranscribeOutput } from '../../lib/ai/schemas';
@@ -33,12 +36,21 @@ import {
   addStats,
   enqueueJob,
   getMaterial,
+  getPlan,
+  listFlashcards,
   listJobs,
   removeJob,
   replaceFlashcards,
+  savePlan,
   updateMaterial,
 } from '../../lib/storage/repositories';
-import type { GenerationMeta, MaterialTask, StudyMaterial } from '../../lib/storage/types';
+import type {
+  GenerationMeta,
+  MaterialTask,
+  PlanRequest,
+  StudyMaterial,
+} from '../../lib/storage/types';
+import { planDays } from '../plan/planDates';
 
 /** Snapshot of the live conditions the Smart Router decides on. */
 export function currentRoutingContext(overrides: Partial<RoutingContext> = {}): RoutingContext {
@@ -218,6 +230,83 @@ export async function readPhotos(
   };
 }
 
+/** UI state key of the study plan in `taskStateStore` (the plan is not tied to one material). */
+export const PLAN_TASK_KEY = 'plan:study-plan';
+
+/** What the planner is told about the chosen courses: on-device summaries and progress signals. */
+async function planCourses(materialIds: readonly string[], now: number): Promise<PlanCourse[]> {
+  const courses: PlanCourse[] = [];
+  for (const id of materialIds) {
+    const material = await getMaterial(id);
+    if (!material) continue;
+    const cards = await listFlashcards(id);
+    const summary = material.summary?.data;
+    courses.push({
+      title: material.title,
+      summary: summary?.summary,
+      keyPoints: summary?.keyPoints,
+      // Only for notes without a summary yet: a short excerpt instead of the whole text.
+      excerpt: summary ? undefined : material.text.slice(0, 1200),
+      quizScore: material.quiz?.best && {
+        correct: material.quiz.best.correct,
+        total: material.quiz.best.total,
+      },
+      dueCards: cards.filter((card) => card.dueAt <= now).length,
+    });
+  }
+  return courses;
+}
+
+/**
+ * Builds a study plan across courses: the cloud-preferred task. The cloud receives the digest of
+ * on-device summaries, not the notes. Offline or with Data Saver on, the request is stored as
+ * queued and `processQueue` runs it when the cloud becomes allowed.
+ */
+export async function createStudyPlan(
+  request: PlanRequest,
+  options: { allowCloud?: boolean } = {},
+): Promise<void> {
+  if (taskStateStore.get()[PLAN_TASK_KEY]?.status === 'running') return;
+  setTaskState(PLAN_TASK_KEY, { status: 'running' });
+  try {
+    const now = Date.now();
+    const courses = await planCourses(request.materialIds, now);
+    const digest = courseDigest(courses);
+    const { days, startsAt } = planDays(request.examDate, now);
+    const base = { id: 'current' as const, request, createdAt: now, startsAt, days };
+    const context = currentRoutingContext(options.allowCloud ? { dataSaver: false } : {});
+    const task = studyPlanTask({
+      days,
+      minutesPerDay: request.minutesPerDay,
+      language: planLanguage(courses.map((c) => c.summary ?? c.excerpt ?? c.title)),
+    });
+    const run = await runTask(task, digest, context, engineDeps);
+    if (run.status === 'queued') {
+      await savePlan({
+        ...base,
+        status: 'queued',
+        digestChars: digest.length,
+        reasonCode: run.decision.reason.code,
+      });
+    } else {
+      await savePlan({
+        ...base,
+        status: 'done',
+        digestChars: digest.length,
+        data: run.data,
+        meta: metaOf(run),
+      });
+      await recordUsage(run);
+    }
+    setTaskState(PLAN_TASK_KEY, null);
+  } catch (error) {
+    setTaskState(PLAN_TASK_KEY, {
+      status: 'error',
+      code: classifyAIError(error, connectivityStore.get()).code,
+    });
+  }
+}
+
 /** Runs both tasks for new notes, one after the other (one on-device session at a time). */
 export async function generateStudySet(materialId: string): Promise<void> {
   await runMaterialTask(materialId, 'summary');
@@ -256,6 +345,19 @@ export async function processQueue(): Promise<void> {
           thresholds: context.settings.thresholds,
         });
         if (decision.target !== 'queue') await runMaterialTask(job.materialId, job.task);
+      }
+      const plan = await getPlan();
+      if (plan?.status === 'queued') {
+        const context = currentRoutingContext();
+        const decision = decideRoute({
+          task: 'study-plan',
+          inputChars: plan.digestChars,
+          online: context.online,
+          onDevice: context.onDevice,
+          dataSaver: context.dataSaver,
+          thresholds: context.settings.thresholds,
+        });
+        if (decision.target !== 'queue') await createStudyPlan(plan.request);
       }
     } while (drainAgain);
   } finally {

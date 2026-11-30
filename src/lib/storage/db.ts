@@ -1,5 +1,5 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
-import type { Flashcard, QueuedJob, StudyMaterial, UsageStats } from './types';
+import type { Flashcard, QueuedJob, StudyMaterial, StudyPlan, UsageStats } from './types';
 
 /**
  * Local-first storage. Everything a student creates lives in IndexedDB on their device and is
@@ -14,26 +14,32 @@ interface KalanDB extends DBSchema {
   };
   jobs: { key: string; value: QueuedJob; indexes: { 'by-material': string } };
   stats: { key: 'usage'; value: UsageStats };
+  /** The current study plan (one per device), under the key `current`. */
+  plans: { key: string; value: StudyPlan };
 }
 
 export type KalanDatabase = IDBPDatabase<KalanDB>;
 
 const DB_NAME = 'kalan';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<KalanDatabase> | null = null;
 
 export function getDb(): Promise<KalanDatabase> {
   dbPromise ??= openDB<KalanDB>(DB_NAME, DB_VERSION, {
-    upgrade(db) {
-      const materials = db.createObjectStore('materials', { keyPath: 'id' });
-      materials.createIndex('by-updated', 'updatedAt');
-      const flashcards = db.createObjectStore('flashcards', { keyPath: 'id' });
-      flashcards.createIndex('by-material', 'materialId');
-      flashcards.createIndex('by-due', 'dueAt');
-      const jobs = db.createObjectStore('jobs', { keyPath: 'id' });
-      jobs.createIndex('by-material', 'materialId');
-      db.createObjectStore('stats');
+    // Each step runs once per device, so existing students keep their notes and cards.
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        const materials = db.createObjectStore('materials', { keyPath: 'id' });
+        materials.createIndex('by-updated', 'updatedAt');
+        const flashcards = db.createObjectStore('flashcards', { keyPath: 'id' });
+        flashcards.createIndex('by-material', 'materialId');
+        flashcards.createIndex('by-due', 'dueAt');
+        const jobs = db.createObjectStore('jobs', { keyPath: 'id' });
+        jobs.createIndex('by-material', 'materialId');
+        db.createObjectStore('stats');
+      }
+      if (oldVersion < 2) db.createObjectStore('plans', { keyPath: 'id' });
     },
   });
   return dbPromise;

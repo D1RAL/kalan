@@ -195,6 +195,27 @@ export const en = {
   'explain.offline':
     'You are offline and on-device AI is not ready on this device. Try again once you are back online.',
 
+  'plan.title': 'Study plan',
+  'plan.subtitle':
+    'A day-by-day revision plan across your courses, built by Gemini in the cloud from the summaries made on your device. Your notes stay here.',
+  'plan.home': 'Plan my revision',
+  'plan.courses': 'Courses to revise',
+  'plan.noSummary': 'no summary yet: the start of the notes will be used',
+  'plan.examDate': 'Exam date',
+  'plan.minutes': 'Study time per day',
+  'plan.minutesValue': '{count} min',
+  'plan.create': 'Create my plan',
+  'plan.recreate': 'Create a new plan',
+  'plan.running': 'Planning in the cloud…',
+  'plan.empty': 'Add notes first: the plan is built from their summaries.',
+  'plan.pickOne': 'Select at least one course.',
+  'plan.day': 'Day {index}',
+  'plan.examDay': 'Exam',
+  'plan.tips': 'Tips',
+  'plan.sent': 'Sent to the cloud: {chars} characters of summaries and progress, not your notes.',
+  'plan.queued': 'Waiting to run',
+  'plan.dismiss': 'Delete this plan',
+
   'review.title': 'Review',
   'review.progress': '{done} of {total}',
   'review.offline': 'Works offline',

@@ -1,5 +1,5 @@
 import type { RouteReasonCode } from '../ai/router';
-import type { FlashcardOutput, QuizOutput, SummaryOutput } from '../ai/schemas';
+import type { FlashcardOutput, QuizOutput, StudyPlanOutput, SummaryOutput } from '../ai/schemas';
 import type { ResultSource } from '../ai/types';
 
 /** The tasks Kalan can run on a study material and persist. */
@@ -26,6 +26,30 @@ export interface StudyMaterial {
   flashcardsMeta?: GenerationMeta;
   /** Stored on the material (no extra store): a quiz is small and always read with it. */
   quiz?: { data: QuizOutput; meta: GenerationMeta; best?: QuizScore };
+}
+
+/** What the student asked the planner for. */
+export interface PlanRequest {
+  materialIds: string[];
+  /** Exam day as a local date, `YYYY-MM-DD`. */
+  examDate: string;
+  minutesPerDay: number;
+}
+
+/** The study plan, kept until replaced. A plan that cannot run now is stored as `queued`. */
+export interface StudyPlan {
+  id: 'current';
+  status: 'done' | 'queued';
+  request: PlanRequest;
+  createdAt: number;
+  /** Local midnight of day 1 (ms epoch). */
+  startsAt: number;
+  days: number;
+  /** Characters of course digest sent to the cloud (summaries, not the notes). */
+  digestChars: number;
+  reasonCode?: RouteReasonCode;
+  data?: StudyPlanOutput;
+  meta?: GenerationMeta;
 }
 
 /** Best result on a material's current quiz (reset when the quiz is regenerated). */

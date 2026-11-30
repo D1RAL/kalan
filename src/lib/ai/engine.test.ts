@@ -5,10 +5,12 @@ import {
   explainTask,
   flashcardCountFor,
   flashcardsTask,
+  planLanguage,
   quizQuestionCountFor,
   quizTask,
   resultSource,
   runTask,
+  studyPlanTask,
   summaryTask,
   transcribeTask,
   type ModeGenerate,
@@ -290,6 +292,54 @@ describe('transcribeTask', () => {
     expect(run).toMatchObject({ status: 'done', data: { text: '' } });
     expect(generate.mock.calls.every(([, , , images]) => images?.[0] === image)).toBe(true);
     expect(generate.mock.calls[0]?.[0]).toContain('photo 2 of 3');
+  });
+});
+
+describe('studyPlanTask', () => {
+  const PLAN = JSON.stringify({
+    title: 'Plan',
+    overview: 'Weak courses first.',
+    days: [1, 2, 3, 4].map((i) => ({ focus: `Day ${i}`, tasks: ['a', 'b', 'c', 'd', 'e'] })),
+    tips: ['Sleep well.'],
+  });
+
+  it('runs in the cloud on purpose, and caps the plan to the requested days', async () => {
+    const generate = fakeClient(() => PLAN);
+    const run = await runTask(studyPlanTask({ days: 3, minutesPerDay: 60 }), 'digest', context(), {
+      generate,
+    });
+
+    expect(run).toMatchObject({ status: 'done', source: 'cloud' });
+    if (run.status !== 'done') return;
+    expect(run.decision.reason.code).toBe('cloud-complex-task');
+    // Nano is ready and the digest fits it, so the device may rescue a failed cloud call.
+    expect(generate.mock.calls[0]?.[2]).toBe(InferenceMode.PREFER_IN_CLOUD);
+    expect(run.data.days).toHaveLength(3);
+    expect(run.data.days[0]?.tasks).toHaveLength(4);
+    expect(generate.mock.calls[0]?.[0]).toContain('exactly 3 entries');
+  });
+
+  it('writes the plan in the courses’ shared language, English when they differ', () => {
+    const fr = 'La photosynthèse est le processus par lequel les plantes fabriquent leur sucre.';
+    const en = 'Photosynthesis is the process by which plants make their own food.';
+    expect(planLanguage([fr, fr])).toBe('fr');
+    expect(planLanguage([fr, en])).toBe('en');
+    expect(planLanguage(['?'])).toBe('en');
+  });
+
+  it('waits for the network offline, without calling any model', async () => {
+    const generate = fakeClient(() => PLAN);
+    const run = await runTask(
+      studyPlanTask({ days: 3, minutesPerDay: 60 }),
+      'digest',
+      context({ online: false }),
+      { generate },
+    );
+    expect(run).toMatchObject({
+      status: 'queued',
+      decision: { reason: { code: 'queue-offline' } },
+    });
+    expect(generate).not.toHaveBeenCalled();
   });
 });
 

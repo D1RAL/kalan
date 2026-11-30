@@ -52,6 +52,15 @@ export function formatDate(timestamp: number): string {
   return new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(timestamp);
 }
 
+/** "Mon, Dec 1": a day of a study plan. */
+export function formatDay(timestamp: number): string {
+  return new Intl.DateTimeFormat('en', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  }).format(timestamp);
+}
+
 export function formatTime(timestamp: number): string {
   return new Intl.DateTimeFormat('en', { timeStyle: 'medium' }).format(timestamp);
 }

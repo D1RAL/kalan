@@ -54,6 +54,21 @@ export const RESPONSE_SCHEMAS: Readonly<Record<OutputKind, ObjectSchema>> = {
       text: Schema.string(),
     },
   }),
+  'study-plan': Schema.object({
+    properties: {
+      title: Schema.string(),
+      overview: Schema.string(),
+      days: Schema.array({
+        items: Schema.object({
+          properties: {
+            focus: Schema.string(),
+            tasks: Schema.array({ items: Schema.string() }),
+          },
+        }),
+      }),
+      tips: Schema.array({ items: Schema.string() }),
+    },
+  }),
 };
 
 /**

@@ -1,6 +1,13 @@
 import type { FlashcardOutput } from '../ai/schemas';
 import { getDb, newId, notifyChange } from './db';
-import type { Flashcard, MaterialTask, QueuedJob, StudyMaterial, UsageStats } from './types';
+import type {
+  Flashcard,
+  MaterialTask,
+  QueuedJob,
+  StudyMaterial,
+  StudyPlan,
+  UsageStats,
+} from './types';
 
 // ---- Study materials ---------------------------------------------------------------------
 
@@ -134,6 +141,22 @@ export async function removeJob(materialId: string, task: MaterialTask): Promise
   const jobs = await tx.store.index('by-material').getAll(materialId);
   await Promise.all(jobs.filter((j) => j.task === task).map((j) => tx.store.delete(j.id)));
   await tx.done;
+  notifyChange();
+}
+
+// ---- Study plan --------------------------------------------------------------------------
+
+export async function getPlan(): Promise<StudyPlan | undefined> {
+  return (await getDb()).get('plans', 'current');
+}
+
+export async function savePlan(plan: StudyPlan): Promise<void> {
+  await (await getDb()).put('plans', plan);
+  notifyChange();
+}
+
+export async function deletePlan(): Promise<void> {
+  await (await getDb()).delete('plans', 'current');
   notifyChange();
 }
 

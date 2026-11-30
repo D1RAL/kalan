@@ -78,6 +78,12 @@ const P = {
     'M12 17h.01',
   ],
   x: ['M7 7l10 10', 'M17 7 7 17'],
+  calendar: [
+    'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z',
+    'M4 10h16',
+    'M8 3v4',
+    'M16 3v4',
+  ],
   camera: [
     'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z',
     'M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
@@ -108,6 +114,7 @@ export const UploadIcon = (props: IconProps) => <PathIcon paths={P.upload} {...p
 export const QuizIcon = (props: IconProps) => <PathIcon paths={P.quiz} {...props} />;
 export const XIcon = (props: IconProps) => <PathIcon paths={P.x} {...props} />;
 export const CameraIcon = (props: IconProps) => <PathIcon paths={P.camera} {...props} />;
+export const CalendarIcon = (props: IconProps) => <PathIcon paths={P.calendar} {...props} />;
 
 /** Kalan logo mark: an open notebook with a spark. */
 export function LogoMark(props: IconProps) {

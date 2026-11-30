@@ -23,7 +23,8 @@ export type CallSource = 'on-device' | 'cloud';
 export type ResultSource = CallSource | 'hybrid';
 
 /** The structured outputs Kalan asks models for. Each maps to a response schema. */
-export type OutputKind = 'summary' | 'flashcards' | 'quiz' | 'explain' | 'transcribe';
+export type OutputKind =
+  'summary' | 'flashcards' | 'quiz' | 'explain' | 'transcribe' | 'study-plan';
 
 /** An image sent with a prompt, base64-encoded as the SDK's `inlineData` expects. */
 export interface InlineImage {

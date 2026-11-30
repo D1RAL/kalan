@@ -1,5 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb';
 import 'fake-indexeddb/auto';
+import { openDB } from 'idb';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetDbConnection } from './db';
 import {
@@ -7,12 +8,14 @@ import {
   createMaterial,
   deleteMaterial,
   enqueueJob,
+  getPlan,
   getStats,
   listDueFlashcards,
   listFlashcards,
   listJobs,
   listMaterials,
   replaceFlashcards,
+  savePlan,
 } from './repositories';
 
 beforeEach(() => {
@@ -70,5 +73,35 @@ describe('storage', () => {
     await addStats({ onDeviceRequests: 2, cloudRequests: 0, bytesSaved: 5000 });
     await addStats({ onDeviceRequests: 1, cloudRequests: 1, bytesSaved: 2500 });
     expect(await getStats()).toEqual({ onDeviceRequests: 3, cloudRequests: 1, bytesSaved: 7500 });
+  });
+
+  it('upgrades a version 1 database without losing notes, and adds the plan store', async () => {
+    const v1 = await openDB('kalan', 1, {
+      upgrade(db) {
+        const materials = db.createObjectStore('materials', { keyPath: 'id' });
+        materials.createIndex('by-updated', 'updatedAt');
+        const flashcards = db.createObjectStore('flashcards', { keyPath: 'id' });
+        flashcards.createIndex('by-material', 'materialId');
+        flashcards.createIndex('by-due', 'dueAt');
+        db.createObjectStore('jobs', { keyPath: 'id' }).createIndex('by-material', 'materialId');
+        db.createObjectStore('stats');
+      },
+    });
+    await v1.put('materials', { id: 'm1', title: 'Old', text: 't', createdAt: 1, updatedAt: 1 });
+    v1.close();
+
+    expect((await listMaterials()).map((m) => m.title)).toEqual(['Old']);
+    expect(await getPlan()).toBeUndefined();
+    const plan = {
+      id: 'current' as const,
+      status: 'queued' as const,
+      request: { materialIds: ['m1'], examDate: '2026-12-07', minutesPerDay: 60 },
+      createdAt: 1,
+      startsAt: 1,
+      days: 7,
+      digestChars: 10,
+    };
+    await savePlan(plan);
+    expect(await getPlan()).toEqual(plan);
   });
 });

@@ -70,6 +70,30 @@ export const transcribeSchema = z.object({
 });
 export type TranscribeOutput = z.infer<typeof transcribeSchema>;
 
+/** Longest plan Kalan asks for: beyond two weeks, a day-by-day plan is too coarse to be useful. */
+export const MAX_PLAN_DAYS = 14;
+const MAX_TASKS_PER_DAY = 4;
+const MAX_PLAN_TIPS = 4;
+
+export const studyPlanSchema = z.object({
+  title: text.max(160),
+  overview: text,
+  days: z.array(z.object({ focus: text, tasks: z.array(text).min(1) })).min(1),
+  tips: z.array(text),
+});
+export type StudyPlanOutput = z.infer<typeof studyPlanSchema>;
+
+/** Caps the plan at the requested number of days, and the tasks and tips at readable sizes. */
+export function normalizeStudyPlan(output: StudyPlanOutput, days: number): StudyPlanOutput {
+  return {
+    ...output,
+    days: output.days
+      .slice(0, Math.min(days, MAX_PLAN_DAYS))
+      .map((day) => ({ ...day, tasks: day.tasks.slice(0, MAX_TASKS_PER_DAY) })),
+    tips: output.tips.slice(0, MAX_PLAN_TIPS),
+  };
+}
+
 const dedupeKey = (s: string) =>
   s
     .toLowerCase()

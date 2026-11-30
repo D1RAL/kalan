@@ -9,6 +9,7 @@ import { HomeView } from '../features/study-material/HomeView';
 import { Library } from '../features/study-material/Library';
 import { MaterialView } from '../features/study-material/MaterialView';
 import { NewMaterialForm } from '../features/study-material/NewMaterialForm';
+import { StudyPlanView } from '../features/plan/StudyPlanView';
 import { t } from '../i18n';
 import type { BootResult } from './boot';
 import { SetupScreen } from './SetupScreen';
@@ -17,7 +18,8 @@ type View =
   | { name: 'home' }
   | { name: 'new' }
   | { name: 'material'; id: string }
-  | { name: 'review'; materialId?: string };
+  | { name: 'review'; materialId?: string }
+  | { name: 'plan' };
 
 function Shell() {
   const [view, setView] = useState<View>({ name: 'home' });
@@ -66,6 +68,8 @@ function Shell() {
             selectedId={selectedId}
             onSelect={(id) => setView({ name: 'material', id })}
             onNew={() => setView({ name: 'new' })}
+            onPlan={() => setView({ name: 'plan' })}
+            planSelected={view.name === 'plan'}
           />
         </aside>
         <section className="order-1 min-w-0 lg:order-2">
@@ -73,8 +77,10 @@ function Shell() {
             <HomeView
               onNew={() => setView({ name: 'new' })}
               onReview={() => setView({ name: 'review' })}
+              onPlan={() => setView({ name: 'plan' })}
             />
           )}
+          {view.name === 'plan' && <StudyPlanView onBack={goHome} />}
           {view.name === 'new' && (
             <NewMaterialForm
               onCreated={(id) => setView({ name: 'material', id })}

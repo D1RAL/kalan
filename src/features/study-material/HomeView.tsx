@@ -1,8 +1,15 @@
 import { useCallback } from 'react';
-import { BoltIcon, CardsIcon, ListIcon, PlusIcon, WifiOffIcon } from '../../components/icons';
+import {
+  BoltIcon,
+  CalendarIcon,
+  CardsIcon,
+  ListIcon,
+  PlusIcon,
+  WifiOffIcon,
+} from '../../components/icons';
 import { Button, Panel } from '../../components/ui';
 import { plural, t } from '../../i18n';
-import { listDueFlashcards } from '../../lib/storage/repositories';
+import { listDueFlashcards, listMaterials } from '../../lib/storage/repositories';
 import { useLiveQuery } from '../../lib/storage/useLiveQuery';
 
 const FEATURES = [
@@ -11,8 +18,17 @@ const FEATURES = [
   { Icon: ListIcon, title: 'home.feature.router.title', body: 'home.feature.router.body' },
 ] as const;
 
-export function HomeView({ onNew, onReview }: { onNew: () => void; onReview: () => void }) {
+export function HomeView({
+  onNew,
+  onReview,
+  onPlan,
+}: {
+  onNew: () => void;
+  onReview: () => void;
+  onPlan: () => void;
+}) {
   const due = useLiveQuery(useCallback(() => listDueFlashcards(Date.now()), []));
+  const hasNotes = useLiveQuery(useCallback(async () => (await listMaterials()).length > 0, []));
 
   return (
     <div className="space-y-6">
@@ -29,6 +45,11 @@ export function HomeView({ onNew, onReview }: { onNew: () => void; onReview: () 
             {due && due.length > 0 && (
               <Button icon={<CardsIcon />} onClick={onReview}>
                 {plural(due.length, 'home.review.one', 'home.review')}
+              </Button>
+            )}
+            {hasNotes && (
+              <Button icon={<CalendarIcon />} onClick={onPlan}>
+                {t('plan.home')}
               </Button>
             )}
           </div>

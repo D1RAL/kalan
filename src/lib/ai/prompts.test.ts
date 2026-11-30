@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  courseDigest,
   explainPrompt,
+  studyPlanPrompt,
   flashcardsPrompt,
   quizPrompt,
   summaryPrompt,
@@ -52,6 +54,25 @@ describe('prompts', () => {
     expect(prompt.match(/<\/notes>/g)).toHaveLength(1);
     expect(prompt).toContain('"example"');
     expect(prompt).toContain('from a course on "Cells  ch. 2  x"');
+  });
+
+  it('describes courses to the planner with summaries, never the notes once summarized', () => {
+    const digest = courseDigest([
+      {
+        title: 'Cells',
+        summary: 'Cells are the unit of life.',
+        keyPoints: ['Mitosis'],
+        quizScore: { correct: 1, total: 4 },
+        dueCards: 3,
+      },
+      { title: 'History', excerpt: 'In 1960...', dueCards: 0 },
+    ]);
+    expect(digest).toContain('Course 1: Cells\nSummary: Cells are the unit of life.');
+    expect(digest).toContain('Progress: best quiz score 1/4, 3 flashcards due');
+    expect(digest).toContain('Course 2: History\nNotes (start): In 1960...');
+    expect(studyPlanPrompt(digest, { days: 1, minutesPerDay: 30 })).toContain(
+      'exam in 1 day on the courses',
+    );
   });
 
   it('appends the validation problems to the original prompt for the retry', () => {

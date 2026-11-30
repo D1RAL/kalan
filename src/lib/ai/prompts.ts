@@ -152,6 +152,63 @@ Rules:
 7. Reply with JSON only: {"title": "...", "text": "..."}`;
 }
 
+/** What the study planner knows about one course. Built from data already on the device. */
+export interface PlanCourse {
+  title: string;
+  /** On-device summary when there is one; otherwise `excerpt` stands in for it. */
+  summary?: string;
+  keyPoints?: readonly string[];
+  /** Start of the raw notes, only for courses that have no summary yet. */
+  excerpt?: string;
+  /** Best quiz result, a signal of weak areas. */
+  quizScore?: { correct: number; total: number };
+  /** Flashcards due for review now. */
+  dueCards: number;
+}
+
+/**
+ * Compact description of the courses for the cloud planner. It is made of the summaries the
+ * device already produced, not the notes themselves: the device compresses, the cloud plans,
+ * and far less personal text leaves the device.
+ */
+export function courseDigest(courses: readonly PlanCourse[]): string {
+  return courses
+    .map((course, i) => {
+      const lines = [`Course ${i + 1}: ${course.title}`];
+      if (course.summary) lines.push(`Summary: ${course.summary}`);
+      if (course.keyPoints?.length) {
+        lines.push(`Key points:\n${course.keyPoints.map((point) => `- ${point}`).join('\n')}`);
+      }
+      if (!course.summary && course.excerpt) lines.push(`Notes (start): ${course.excerpt}`);
+      const signals = [
+        course.quizScore && `best quiz score ${course.quizScore.correct}/${course.quizScore.total}`,
+        course.dueCards > 0 && `${course.dueCards} flashcards due`,
+      ].filter(Boolean);
+      if (signals.length) lines.push(`Progress: ${signals.join(', ')}`);
+      return lines.join('\n');
+    })
+    .join('\n\n');
+}
+
+export function studyPlanPrompt(
+  digest: string,
+  { days, minutesPerDay, language }: PromptOptions & { days: number; minutesPerDay: number },
+): string {
+  return `You are a study coach. A student has an exam in ${days} day${days === 1 ? '' : 's'} on the courses below and can study ${minutesPerDay} minutes a day.
+
+${fence(digest)}
+
+Rules:
+1. "days": exactly ${days} entries, one per day, in order. Each has a "focus" (a few words) and 1 to 4 concrete "tasks" that fit in ${minutesPerDay} minutes.
+2. Tasks use Kalan's tools: read the summary of a course, review its flashcards, take its quiz, or "explain simply" a hard passage.
+3. Spend more time on weak courses (low quiz score, many flashcards due). Mix courses to space the revision.
+4. Keep the last day for a light review of all courses, without new material.
+5. "title": a short title for the plan. "overview": 1 or 2 sentences on the strategy.
+6. "tips": 2 to 4 short, practical study tips for these courses.
+7. ${languageRule(language)} Refer to the courses by their titles.
+8. Reply with JSON only.`;
+}
+
 /**
  * Single-turn correction for the retry: the on-device model has no chat history, so the full
  * original prompt is resent with the validation problems appended.

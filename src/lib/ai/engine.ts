@@ -2,12 +2,13 @@ import { InferenceMode } from 'firebase/ai';
 import { chunkText } from './chunking';
 import type { AiSettings } from './config';
 import { classifyAIError, isConnectivityError, isRecoverableInCloud, KalanAIError } from './errors';
-import { detectLanguage } from './language';
+import { detectLanguage, type NoteLanguage } from './language';
 import {
   explainPrompt,
   flashcardsPrompt,
   mergeSummariesPrompt,
   quizPrompt,
+  studyPlanPrompt,
   summaryPrompt,
   transcribePrompt,
 } from './prompts';
@@ -20,13 +21,16 @@ import {
   MAX_QUIZ_QUESTIONS,
   normalizeFlashcards,
   normalizeQuiz,
+  normalizeStudyPlan,
   normalizeSummary,
   quizSchema,
+  studyPlanSchema,
   summarySchema,
   transcribeSchema,
   type ExplainOutput,
   type FlashcardsOutput,
   type QuizOutput,
+  type StudyPlanOutput,
   type SummaryOutput,
   type TranscribeOutput,
 } from './schemas';
@@ -269,6 +273,41 @@ export function transcribeTask(
       generateStructured(generate, transcribePrompt({ part }), 'transcribe', transcribeSchema, [
         image,
       ]),
+  };
+}
+
+/**
+ * Language of a plan across courses: theirs when they all share one, otherwise English (the UI
+ * language), rather than whichever language happens to dominate the digest.
+ */
+export function planLanguage(courseTexts: readonly string[]): NoteLanguage {
+  const languages = new Set(courseTexts.map((text) => detectLanguage(text)));
+  const [only] = languages;
+  return languages.size === 1 && only ? only : 'en';
+}
+
+/**
+ * Multi-course study plan: the cloud-preferred task. Its input is the course digest (summaries
+ * made on the device, plus progress signals), which is what the router measures and what is sent.
+ */
+export function studyPlanTask(options: {
+  days: number;
+  minutesPerDay: number;
+  /** Plan language, decided by the caller from the courses (see `planLanguage`). */
+  language?: NoteLanguage;
+}): TaskDefinition<StudyPlanOutput> {
+  return {
+    kind: 'study-plan',
+    async run(digest, _plan, generate) {
+      const language = options.language ?? detectLanguage(digest);
+      const result = await generateStructured(
+        generate,
+        studyPlanPrompt(digest, { ...options, language }),
+        'study-plan',
+        studyPlanSchema,
+      );
+      return { ...result, data: normalizeStudyPlan(result.data, options.days) };
+    },
   };
 }
 

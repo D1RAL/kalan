@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { cx } from '../../components/cx';
-import { ClockIcon, PlusIcon } from '../../components/icons';
+import { CalendarIcon, ClockIcon, PlusIcon } from '../../components/icons';
 import { Button } from '../../components/ui';
 import { plural, t } from '../../i18n';
 import { flashcardCounts, listJobs, listMaterials } from '../../lib/storage/repositories';
@@ -10,10 +10,12 @@ interface LibraryProps {
   selectedId: string | null;
   onSelect: (id: string) => void;
   onNew: () => void;
+  onPlan: () => void;
+  planSelected: boolean;
 }
 
 /** The student's saved notes, stored on this device. */
-export function Library({ selectedId, onSelect, onNew }: LibraryProps) {
+export function Library({ selectedId, onSelect, onNew, onPlan, planSelected }: LibraryProps) {
   const materials = useLiveQuery(useCallback(() => listMaterials(), []));
   const counts = useLiveQuery(useCallback(() => flashcardCounts(Date.now()), []));
   const jobs = useLiveQuery(useCallback(() => listJobs(), []));
@@ -28,6 +30,19 @@ export function Library({ selectedId, onSelect, onNew }: LibraryProps) {
           {t('library.new')}
         </Button>
       </div>
+      {materials && materials.length > 0 && (
+        <button
+          type="button"
+          onClick={onPlan}
+          aria-current={planSelected ? 'page' : undefined}
+          className={cx(
+            'border-line flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors',
+            planSelected ? 'border-brand bg-brand-soft' : 'hover:bg-raised',
+          )}
+        >
+          <CalendarIcon className="text-brand" /> {t('plan.title')}
+        </button>
+      )}
       {materials && materials.length === 0 && (
         <p className="border-line text-muted rounded-xl border border-dashed p-4 text-sm">
           {t('library.empty')}

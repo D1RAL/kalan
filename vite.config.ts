@@ -29,6 +29,16 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,woff2}'],
+        // pdf.js (~1.7 MB) is not precached: students who never import a PDF should not pay for
+        // it on a data plan. It is cached on first use instead, so later imports work offline.
+        globIgnores: ['**/assets/pdf*'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/pdf[.-][^/]*\.m?js$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'kalan-pdfjs', expiration: { maxEntries: 10 } },
+          },
+        ],
         navigateFallback: 'index.html',
         // The Firebase SDK bundle is larger than Workbox's 2 MiB default.
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

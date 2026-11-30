@@ -119,6 +119,17 @@ export const en = {
   'new.sampleEn': 'Biology (English)',
   'new.sampleFr': 'Histoire (Français)',
   'new.preview': 'Where this will run',
+  'new.importPdf': 'Import PDF',
+  'new.importing': 'Reading page {page} of {total} on this device…',
+  'new.imported.one': 'Read on this device (1 page). The PDF itself never left your computer.',
+  'new.imported': 'Read on this device ({count} pages). The PDF itself never left your computer.',
+  'new.importedPartial':
+    'Read the first {pages} of {total} pages on this device (long document). The PDF itself never left your computer.',
+  'pdf.error.no-text':
+    'No text found in this PDF. It is probably a scanned document (photo import is planned).',
+  'pdf.error.encrypted': 'This PDF is password-protected.',
+  'pdf.error.invalid': 'This file is not a valid PDF.',
+  'pdf.error.unknown': 'Kalan could not read this PDF.',
   'new.untitled': 'Untitled notes',
 
   'material.back': 'All notes',

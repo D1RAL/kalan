@@ -55,6 +55,7 @@ Full decision table and design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 ## Features
 
 - **Paste notes, get a summary and flashcards.** One-click English and French samples are included.
+- **Import a PDF, read on the device.** pdf.js extracts the text locally: the course file never leaves the computer. pdf.js is downloaded only on first use (no cost for students who never import a PDF), then cached for offline use.
 - **Live routing preview** while typing: see where the work will run before you start it.
 - **On-device first** with Gemini Nano. A one-click install shows download progress (`initializeDeviceModel`).
 - **Data Saver**, plus an **offline queue** persisted in IndexedDB. Queued tasks are re-routed automatically when the connection returns, Data Saver is switched off or Nano becomes ready.
@@ -240,7 +241,7 @@ React 19 · TypeScript 6 (strict) · Vite 8 · Tailwind CSS 4 · Firebase JS SDK
 
 ## Roadmap
 
-Quiz, "explain simply", local PDF import, cloud study plans, Firebase Auth and Firestore sync, French UI and an
+Quiz, "explain simply", cloud study plans, Firebase Auth and Firestore sync, French UI and an
 Impact page are planned. See [docs/ROADMAP.md](docs/ROADMAP.md). Technical decisions are logged in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 

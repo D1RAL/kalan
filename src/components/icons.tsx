@@ -71,6 +71,7 @@ const P = {
   ],
   notes: ['M6 3h9l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M14 3v5h5', 'M9 13h6', 'M9 17h4'],
   spark: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z'],
+  upload: ['M12 15V4', 'M7 9l5-5 5 5', 'M5 15v4h14v-4'],
 } as const;
 
 export const BoltIcon = (props: IconProps) => <PathIcon paths={P.bolt} {...props} />;
@@ -93,6 +94,7 @@ export const AlertIcon = (props: IconProps) => <PathIcon paths={P.alert} {...pro
 export const CardsIcon = (props: IconProps) => <PathIcon paths={P.cards} {...props} />;
 export const NotesIcon = (props: IconProps) => <PathIcon paths={P.notes} {...props} />;
 export const SparkIcon = (props: IconProps) => <PathIcon paths={P.spark} {...props} />;
+export const UploadIcon = (props: IconProps) => <PathIcon paths={P.upload} {...props} />;
 
 /** Kalan logo mark: an open notebook with a spark. */
 export function LogoMark(props: IconProps) {

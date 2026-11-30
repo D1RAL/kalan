@@ -13,6 +13,7 @@ import { decideRoute } from '../../lib/ai/router';
 import { createMaterial } from '../../lib/storage/repositories';
 import { useStore } from '../../lib/useStore';
 import { generateStudySet } from './generation';
+import { PdfImport } from './PdfImport';
 import { SAMPLE_EN, SAMPLE_FR, type SampleNotes } from './sampleNotes';
 
 const MIN_CHARS = 80;
@@ -130,6 +131,12 @@ export function NewMaterialForm({
               {t('new.chars', { count: formatNumber(chars) })}
             </span>
           </div>
+          <PdfImport
+            onText={(pdfText, fileName) => {
+              setText(pdfText);
+              setTitle((current) => current || fileName);
+            }}
+          />
           <textarea
             id={textId}
             value={text}

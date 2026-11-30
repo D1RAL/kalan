@@ -15,7 +15,7 @@ Deadline: **30 November 2026, 14:00 PST (22:00 GMT, Abidjan)**.
 
 - [ ] **Quiz (MCQ with explanations)**, on-device preferred. The router policy already exists (`quiz`).
 - [ ] **"Explain simply"** on a selected passage, on-device only (`explain`, not chunkable).
-- [ ] **PDF import** with text extracted locally by pdf.js. The file never leaves the device.
+- [x] **PDF import** with text extracted locally by pdf.js. The file never leaves the device. _(29 Nov)_
 - [ ] **Multi-chapter study plan**, a cloud task (`study-plan`) that exercises the queue and Data Saver deferral.
 
 ## Phase 3: Accounts and sync (25–26 Nov)

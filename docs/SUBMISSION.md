@@ -115,6 +115,59 @@ PDFs page by page with the same on-device image path as photos, and study-plan r
 - Live app: https://kalan-f5bb0.web.app
 - Demo video: https://youtu.be/XyUwzIL8hZc
 
+## Form questions
+
+### Explain how your project meets the main technology requirement
+
+```text
+Kalan is built on Firebase AI Logic hybrid inference for web (firebase/ai, Firebase JS SDK 13). Every AI call goes through getGenerativeModel, and a Smart Router (src/lib/ai/router.ts, pure and unit-tested) picks the InferenceMode for each task from five signals: on-device model availability, connectivity, input size versus Gemini Nano's context window, task complexity, and the Data Saver switch.
+
+- ONLY_ON_DEVICE when the cloud is not acceptable (offline, Data Saver), so nothing can silently fall back to the cloud.
+- PREFER_ON_DEVICE for summaries, flashcards, quizzes, "Explain simply" and reading photos of notes, when a cloud fallback is fine.
+- PREFER_IN_CLOUD for the multi-course study plan, which needs the larger model.
+- ONLY_IN_CLOUD for notes too long for a single on-device pass.
+
+On the device, it uses Gemini Nano through Chrome's Prompt API. In the cloud, it uses Gemini (gemini-3.5-flash-lite by default) through the Gemini Developer API. Each result shows where it really ran, read from the SDK's inferenceSource, and a Router log compares planned and actual inference.
+
+Both backends are used in depth:
+- Structured output on both: one Schema.object is sent as responseSchema to Gemini and as responseConstraint to Gemini Nano, then validated with zod.
+- Multimodal on-device: photos of handwritten notes are sent as inlineData to an on-device session created with image expectedInputs, so the photo is never uploaded.
+- The two models cooperate: Nano summarizes the notes on the device, and the cloud plans revision from those summaries only (about 2,300 characters for two courses). The personal notes stay on the laptop.
+
+Around it, Firebase App Check (reCAPTCHA Enterprise) protects the Gemini API, Remote Config tunes the router thresholds and the cloud model, and Firebase Hosting serves the installable PWA. All SDK calls are in src/lib/ai/hybridClient.ts.
+```
+
+### URL to a working demo
+
+```text
+https://kalan-f5bb0.web.app
+```
+
+### Testing instructions or credentials
+
+```text
+No account or credentials are needed. Open https://kalan-f5bb0.web.app in Chrome on a desktop or laptop. Your data stays in your browser (IndexedDB).
+
+There are two ways to test:
+- Without Gemini Nano (most machines): every task runs in the cloud, and each result says "Cloud" and why ("On-device AI is not installed..."). Everything below still works.
+- With Gemini Nano (Chrome 139+): in chrome://flags, enable #prompt-api and #prompt-api-multimodal-input (on Chrome 139 to 14x, the flag is #prompt-api-for-gemini-nano-multimodal-input). Relaunch Chrome, then click "Install" in Kalan's status bar. This is a one-time download that needs about 22 GB of free disk space. Results then say "On-device", and you can go offline (DevTools > Network > Offline) and keep working.
+
+3-minute tour:
+1. New notes > Try a sample: the "Where this will run" box shows the router's decision before anything runs.
+2. Create summary & flashcards: each result has an On-device or Cloud badge, the real duration and the reason.
+3. Create a quiz, then Start quiz: every answer is explained.
+4. Original notes: select a sentence, then click "Explain simply".
+5. New notes > Photo of notes: a photo of handwritten notes becomes editable text.
+6. Study plan > Create my plan: the one task sent to the cloud by choice. Only the on-device summaries are sent, and the page shows how many characters.
+7. Router log (top right): every decision, planned vs. actual, with its InferenceMode.
+8. Turn on Data Saver: nothing goes to the cloud without your OK, and cloud work waits in a queue.
+
+The cloud is protected by App Check (reCAPTCHA Enterprise, invisible). If a privacy extension blocks reCAPTCHA, cloud tasks can fail; on-device tasks are not affected.
+
+Demo video: https://youtu.be/XyUwzIL8hZc
+Code: https://github.com/D1RAL/kalan (see "For judges" in the README)
+```
+
 ## Demo video (2 min 51, captioned, no voice-over, original background music)
 
 Recorded in Chrome 158 on a laptop with Gemini Nano (RTX 3060), on the real app. AI waits are

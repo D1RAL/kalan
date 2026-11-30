@@ -8,11 +8,40 @@ Chrome), in the cloud (Gemini), or later.
 
 _Kalan_ means _to study_ in Dioula and Bambara, languages spoken across Côte d'Ivoire, Mali and Burkina Faso.
 
-![Kalan home screen](docs/images/home.png)
+**Live app: https://kalan-f5bb0.web.app** · 🎬 **Demo video (2 min 51):** _YouTube link coming_
 
-**Live app: https://kalan-f5bb0.web.app**
+Screenshots from the demo, recorded on a laptop with Gemini Nano (Chrome 158):
 
-> 🎬 Demo video / GIF: _coming soon_.
+| Summary generated on the device                                        | Quiz with explained answers                      |
+| ---------------------------------------------------------------------- | ------------------------------------------------ |
+| ![Summary with the On-device badge](docs/images/summary-on-device.png) | ![Quiz feedback](docs/images/quiz.png)           |
+| **Offline: "Explain simply" on a selected passage**                    | **A photo of handwritten notes, read on-device** |
+| ![Explain simply, offline](docs/images/explain-offline.png)            | ![Photo import](docs/images/photo-on-device.png) |
+| **Study plan, planned in the cloud from on-device summaries**          | **Router log: planned vs. actual**               |
+| ![Study plan](docs/images/study-plan.png)                              | ![Router log](docs/images/router-log.png)        |
+
+## For judges: test it in 3 minutes
+
+Open **https://kalan-f5bb0.web.app** in **Chrome desktop**. No account, no setup.
+
+- **Without Gemini Nano** (most machines): every task runs in the cloud, and each result says
+  ☁️ Cloud and _why_ ("On-device AI is not installed…"). Everything below still works.
+- **With Gemini Nano** (Chrome 139+, see [step 5](#5-enable-gemini-nano-in-chrome)): results say
+  ⚡ On-device, and you can turn the network off (DevTools › Network › Offline) and keep working.
+
+1. **New notes › Try a sample**: the box _Where this will run_ shows the router's decision before anything runs.
+2. **Create summary & flashcards**: each result carries a ⚡/☁️ badge, the real duration and the reason.
+3. **Create a quiz**, then **Start quiz**: one right answer per question, explained after you choose.
+4. **Original notes**: select a sentence, then **Explain simply**.
+5. **New notes › Photo of notes**: any photo of handwritten notes becomes editable text.
+6. **Study plan › Create my plan**: the one task sent to the cloud **by choice**; only the summaries
+   made on the device are sent (the page shows how many characters).
+7. **Router log** (top right): every decision, planned vs. actual, with its `InferenceMode`.
+8. Switch on **Data Saver**: nothing goes to the cloud without your OK; cloud work waits.
+
+The routing logic is in [`router.ts`](src/lib/ai/router.ts) (pure, unit-tested), the task engine in
+[`engine.ts`](src/lib/ai/engine.ts), and every Firebase AI Logic call in
+[`hybridClient.ts`](src/lib/ai/hybridClient.ts).
 
 ---
 
@@ -39,14 +68,16 @@ For every task, a pure, unit-tested function ([`decideRoute`](src/lib/ai/router.
 4. **Task complexity**: a per-task policy table. Summaries, flashcards, quizzes, explanations and photo reading prefer local; multi-chapter study plans need the cloud.
 5. **Data Saver**: a user switch that keeps AI on the device, forbids silent cloud fallback and defers cloud-only work.
 
-| Situation                                      | Runs                                    | `InferenceMode`    |
-| ---------------------------------------------- | --------------------------------------- | ------------------ |
-| Short notes, Nano ready, online                | ⚡ on-device (cloud allowed as backup)  | `PREFER_ON_DEVICE` |
-| Short notes, Nano ready, offline or Data Saver | ⚡ on-device only                       | `ONLY_ON_DEVICE`   |
-| Long notes, online                             | ☁️ cloud, one high-quality pass         | `ONLY_IN_CLOUD`    |
-| Long notes, offline or Data Saver              | ⚡ on-device, chunked + merged          | `ONLY_ON_DEVICE`   |
-| Nano not installed or downloading, online      | ☁️ cloud now, ⚡ local as soon as ready | `PREFER_ON_DEVICE` |
-| Nothing can run (e.g. offline without Nano)    | 🕒 queued, runs when conditions change  | —                  |
+| Situation                                      | Runs                                                  | `InferenceMode`    |
+| ---------------------------------------------- | ----------------------------------------------------- | ------------------ |
+| Short notes, Nano ready, online                | ⚡ on-device (cloud allowed as backup)                | `PREFER_ON_DEVICE` |
+| Short notes, Nano ready, offline or Data Saver | ⚡ on-device only                                     | `ONLY_ON_DEVICE`   |
+| Long notes, online                             | ☁️ cloud, one high-quality pass                       | `ONLY_IN_CLOUD`    |
+| Long notes, offline or Data Saver              | ⚡ on-device, chunked + merged                        | `ONLY_ON_DEVICE`   |
+| Nano not installed or downloading, online      | ☁️ cloud now, ⚡ local as soon as ready               | `PREFER_ON_DEVICE` |
+| Study plan across courses, online              | ☁️ cloud by choice: only on-device summaries are sent | `PREFER_IN_CLOUD`  |
+| Photo, Nano reads text but not images, online  | ☁️ cloud (image input is probed separately)           | `ONLY_IN_CLOUD`    |
+| Nothing can run (e.g. offline without Nano)    | 🕒 queued, runs when conditions change                | —                  |
 
 Every result shows **where it was actually generated** (⚡ On-device / ☁️ Cloud / Hybrid, read from the
 SDK's `response.inferenceSource`) and **why**. A counter shows how many requests stayed on the device
@@ -62,6 +93,7 @@ Full decision table and design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Photo of handwritten notes.** Snap notebook pages (up to 6): Gemini Nano reads them **on the device** when Chrome supports image input, so the photo, the heaviest upload of all, never leaves the computer. Otherwise Gemini reads it in the cloud. Photos are scaled down to 1600 px JPEG first. The text stays editable before anything is generated.
 - **Multiple-choice quiz with explanations**, generated on-device first and then played fully offline: shuffled choices, instant feedback with the reason, keyboard shortcuts (1-4, Enter) and a best score per set of notes. The model writes the right answer and the wrong ones separately, so a quiz can never point at the wrong choice.
 - **"Explain simply"**: select any passage of your notes and get a plain-language explanation with an everyday example, on-device when possible (it works offline), in the language of the notes.
+- **Study plan across courses**, day by day up to the exam date, planned by Gemini in the cloud. The device compresses, the cloud plans: only the summaries Gemini Nano made and progress signals (quiz scores, flashcards due) are sent, never the notes. Offline or with Data Saver on, the request waits in the queue and runs when allowed.
 - **Live routing preview** while typing: see where the work will run before you start it.
 - **On-device first** with Gemini Nano. A one-click install shows download progress (`initializeDeviceModel`).
 - **Data Saver**, plus an **offline queue** persisted in IndexedDB. Queued tasks are re-routed automatically when the connection returns, Data Saver is switched off or Nano becomes ready.
@@ -250,7 +282,7 @@ React 19 · TypeScript 6 (strict) · Vite 8 · Tailwind CSS 4 · Firebase JS SDK
 
 ## Roadmap
 
-Cloud study plans, Firebase Auth and Firestore sync, and a French UI are planned. See [docs/ROADMAP.md](docs/ROADMAP.md). Technical decisions are logged in
+Firebase Auth and Firestore sync, a French UI and reading scanned PDFs page by page are planned. See [docs/ROADMAP.md](docs/ROADMAP.md). Technical decisions are logged in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Hackathon checklist (#BuildHybridAI)

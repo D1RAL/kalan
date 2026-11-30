@@ -16,7 +16,7 @@ Deadline: **30 November 2026, 14:00 PST (22:00 GMT, Abidjan)**.
 - [x] **Quiz (MCQ with explanations)**, on-device preferred, played offline with a best score. _(30 Nov)_
 - [x] **"Explain simply"** on a passage selected in the notes, on-device preferred (`explain`, not chunkable). _(30 Nov)_
 - [x] **PDF import** with text extracted locally by pdf.js. The file never leaves the device. _(29 Nov)_
-- [ ] **Multi-chapter study plan**, a cloud task (`study-plan`) that exercises the queue and Data Saver deferral.
+- [x] **Multi-chapter study plan**, a cloud task (`study-plan`) built from on-device summaries, with queue and Data Saver deferral. _(30 Nov)_
 
 ## Phase 3: Accounts and sync (25–26 Nov)
 

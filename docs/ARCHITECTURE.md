@@ -63,24 +63,37 @@ IndexedDB, and components re-render through live queries (`useLiveQuery`).
 
 ### Inputs
 
-| Input            | Source                                                                                       |
-| ---------------- | -------------------------------------------------------------------------------------------- |
-| Task kind        | `summary`, `flashcards`, `quiz`, `explain`, `study-plan`                                     |
-| Input size       | Characters of the material's text                                                            |
-| Online           | `navigator.onLine` and `online`/`offline` events                                             |
-| On-device status | `LanguageModel.availability(createOptions)`, or `unsupported` when the Prompt API is missing |
-| Data Saver       | User switch (stored per device)                                                              |
-| Thresholds       | Remote Config (`router_*`), clamped to safe ranges                                           |
+| Input            | Source                                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Task kind        | `summary`, `flashcards`, `quiz`, `explain`, `transcribe`, `study-plan`                                                    |
+| Input size       | Characters of the material's text (the selected passage for `explain`, the course digest for `study-plan`, 0 for a photo) |
+| Online           | `navigator.onLine` and `online`/`offline` events                                                                          |
+| On-device status | `LanguageModel.availability(createOptions)`, or `unsupported` when the Prompt API is missing                              |
+| Data Saver       | User switch (stored per device)                                                                                           |
+| Thresholds       | Remote Config (`router_*`), clamped to safe ranges                                                                        |
 
 ### Policy table (`tasks.ts`)
 
-| Task       | Preference | Chunkable |
-| ---------- | ---------- | --------- |
-| summary    | on-device  | yes       |
-| flashcards | on-device  | yes       |
-| quiz       | on-device  | yes       |
-| explain    | on-device  | no        |
-| study-plan | cloud      | no        |
+| Task       | Preference | Chunkable | What it does                                                                     |
+| ---------- | ---------- | --------- | -------------------------------------------------------------------------------- |
+| summary    | on-device  | yes       | Title, summary, key points; long notes map-reduced on-device when offline        |
+| flashcards | on-device  | yes       | Up to ~1 card per 250 characters, deduped                                        |
+| quiz       | on-device  | yes       | Multiple choice: right answer + wrong answers + explanation, shuffled by the UI  |
+| explain    | on-device  | no        | A selected passage in plain words with an everyday example; answered, not queued |
+| transcribe | on-device  | no        | A photo of notes to text; routed on the **image-input** probe (see below)        |
+| study-plan | cloud      | no        | Day-by-day plan across courses; input = digest of on-device summaries            |
+
+**Photos.** Image input is a separate Chrome capability. Before reading photos, Kalan calls
+`LanguageModel.availability()` with image `expectedInputs` and passes that status to the router
+instead of the text status, so a photo goes to the cloud (or waits) rather than failing on a device
+whose Nano reads text but not images. The on-device session for photos is created with
+`expectedInputs: [text, image]`; the photo is sent as an `inlineData` part before the prompt.
+
+**Study plan.** The one task sent to the cloud by choice. The cloud never receives the notes: it
+receives `courseDigest()`, built from the summaries Gemini Nano already produced plus progress
+signals (best quiz score, flashcards due). The device compresses, the cloud plans, and the UI shows
+how many characters were sent. Offline or with Data Saver on, the request is stored as `queued`
+and the queue drain runs it later.
 
 ### Decision table
 
@@ -198,14 +211,15 @@ These were verified in the `firebase/ai` 13.4 source (`callCloudOrDevice`, `Chro
 
 ## Offline storage
 
-IndexedDB database `kalan` (v1), via `idb`:
+IndexedDB database `kalan` (v2), via `idb`. The upgrade runs per version, so v1 data is kept:
 
-| Store        | Key       | Indexes                 | Content                                                        |
-| ------------ | --------- | ----------------------- | -------------------------------------------------------------- |
-| `materials`  | `id`      | `by-updated`            | Title, text, summary + generation metadata, flashcard metadata |
-| `flashcards` | `id`      | `by-material`, `by-due` | Front/back, Leitner box, due date, review count                |
-| `jobs`       | `id`      | `by-material`           | Queued tasks (one per material and task) with the reason       |
-| `stats`      | `'usage'` | —                       | On-device / cloud request counts, estimated bytes saved        |
+| Store        | Key         | Indexes                 | Content                                                               |
+| ------------ | ----------- | ----------------------- | --------------------------------------------------------------------- |
+| `materials`  | `id`        | `by-updated`            | Title, text, summary, quiz (+ best score), with generation metadata   |
+| `flashcards` | `id`        | `by-material`, `by-due` | Front/back, Leitner box, due date, review count                       |
+| `jobs`       | `id`        | `by-material`           | Queued tasks (one per material and task) with the reason              |
+| `stats`      | `'usage'`   | —                       | On-device / cloud request counts, estimated bytes saved               |
+| `plans`      | `'current'` | —                       | The study plan (or its queued request), with the characters sent (v2) |
 
 Only the Data Saver preference lives in `localStorage`, because it is a per-device convenience.
 Remote Config caches its last activated values itself, so router thresholds also work offline.
@@ -226,5 +240,6 @@ See [ROADMAP.md](ROADMAP.md).
 
 For each call that ran on-device, `estimateCloudBytes()` computes the UTF-8 size of the equivalent
 `generateContent` request (prompt and response schema) and response body, plus 2 KB of fixed overhead
-(headers, App Check token, usage metadata). TLS handshakes are ignored, so the estimate is
-conservative, and the UI labels it as an estimate.
+(headers, App Check token, usage metadata). For a photo read on-device, the base64 image the cloud
+call would have uploaded is added. TLS handshakes are ignored, so the estimate is conservative, and
+the UI labels it as an estimate.

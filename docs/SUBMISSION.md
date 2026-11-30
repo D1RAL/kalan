@@ -29,6 +29,8 @@ and Bambara. We wanted an assistant that treats the network as a bonus, not a re
   quiz** where every answer is explained.
 - **"Explain simply"**: select any passage of the notes and get a plain-language explanation with an
   everyday example, on-device and offline when possible.
+- **Study plan across courses**, day by day up to the exam, planned by Gemini in the cloud from the
+  summaries Gemini Nano already made: the cloud never sees the notes.
 - **Review flashcards and replay quizzes fully offline** (Leitner boxes, best score).
 - Every result shows **where it was generated** (⚡ On-device / ☁️ Cloud), read from Firebase AI
   Logic's `inferenceSource`, and **why** the router chose that path.
@@ -47,6 +49,13 @@ connectivity, input size versus Gemini Nano's context window, task complexity, a
 - `ONLY_ON_DEVICE` when the cloud is not acceptable (offline, Data Saver); `PREFER_ON_DEVICE` when a
   fallback is fine; `ONLY_IN_CLOUD` for notes too long for a single on-device pass;
   `PREFER_IN_CLOUD` for cloud-first tasks that the device can rescue.
+- **The device compresses, the cloud reasons.** Six tasks prefer the device; the multi-course study
+  plan goes to the cloud on purpose, but its input is a digest of the summaries Nano produced (about
+  2,300 characters for two courses), plus quiz scores and due flashcards. The personal notes stay
+  on the laptop, and the UI says how many characters were sent.
+- **Multimodal on-device**: photos of handwritten notes are sent as `inlineData` to an on-device
+  session created with image `expectedInputs`. Because Chrome can have Nano ready for text but not
+  for images, photos are routed on a separate image-input probe instead of failing on-device.
 - **Structured output on both backends**: one `Schema.object` sent as `responseSchema` to Gemini and
   as `responseConstraint` to Gemini Nano, then validated with zod, with one correction retry.
 - **Long notes offline**: split on paragraph and sentence boundaries, summarized chunk by chunk on the
@@ -60,7 +69,7 @@ connectivity, input size versus Gemini Nano's context window, task complexity, a
 ### How we built it
 
 React 19, TypeScript (strict), Vite, Tailwind CSS 4, Firebase JS SDK 13 (`firebase/ai`, App Check,
-Remote Config, Hosting), IndexedDB (`idb`) for local-first storage, pdf.js, zod, Vitest (106 tests
+Remote Config, Hosting), IndexedDB (`idb`) for local-first storage, pdf.js, zod, Vitest (115 tests
 on the router, engine, parsing, prompts, quiz logic, storage and review scheduling).
 
 ### Challenges we ran into
@@ -78,7 +87,9 @@ text but not for images, so photos are routed on a separate image-input probe.
 ### Accomplishments that we're proud of
 
 A complete study loop rather than a demo: notes, PDF or notebook photo in; summary, flashcards and an
-explained quiz out; "explain simply" on any passage; and offline review. Around it: routing preview
+explained quiz out; "explain simply" on any passage; a study plan across courses; and offline
+review. In our demo, everything but the study plan ran on Gemini Nano, with the network off for
+half of it. Around it: routing preview
 while typing, a Router log that compares planned and actual inference, an offline queue, imports
 that never upload the file, and an honest data-savings counter.
 
@@ -89,8 +100,8 @@ explicit prompts and strict validation, and the UI must always tell the user whe
 
 ### What's next for Kalan
 
-Multi-chapter study plans in the cloud (already in the routing policy), Firebase Auth and Firestore
-sync, a French UI, and reading scanned PDFs page by page with the same on-device image path as photos.
+Firebase Auth and Firestore sync (IndexedDB stays the source of truth), a French UI, reading scanned
+PDFs page by page with the same on-device image path as photos, and study-plan reminders.
 
 ## Built with
 
@@ -104,18 +115,21 @@ sync, a French UI, and reading scanned PDFs page by page with the same on-device
 - Live app: https://kalan-f5bb0.web.app
 - Demo video: _(add the YouTube link)_
 
-## Demo video script (≈ 2 min 30)
+## Demo video (≈ 2 min 40, captioned, no voice-over)
 
-1. **Problem (15 s).** "Students in West Africa revise on slow, expensive, unstable connections.
-   Cloud AI tools stop when the network drops and burn mobile data."
-2. **Hybrid in action (40 s).** Open Kalan: status bar shows _Online_ and _On-device AI ready_. Click
-   **Try a sample**, point at the routing preview (⚡ On-device). Create the summary and flashcards;
-   show the ⚡ badges and the reason line.
-3. **Offline (40 s).** DevTools › Network › Offline. **Photo of notes**: a picture of a handwritten
-   page becomes text, ⚡ on the device. Create again: still ⚡ On-device. Select a sentence in the
-   notes, **Explain simply**. Play the **quiz** with no connection.
-4. **Smart Router (30 s).** Open the **Router log**: planned vs. actual inference, `ONLY_ON_DEVICE`
-   vs `PREFER_ON_DEVICE`. Paste long notes online: the router picks ☁️ Cloud for one high-quality pass.
-5. **Data Saver and queue (20 s).** Turn Data Saver on: nothing goes to the cloud silently; a
-   cloud-only task waits with "Run in the cloud now".
-6. **Close (15 s).** Savings counter, open source (Apache-2.0), "Kalan: study anywhere, even offline."
+Recorded in Chrome 158 on a laptop with Gemini Nano (RTX 3060), on the real app. AI waits are
+sped up and labelled as such; the real durations are shown on screen.
+
+1. **Title, problem, solution (25 s).** Kalan; fragile networks, data paid by the megabyte, notes
+   leaving the device; the Smart Router and its three outcomes (on-device, cloud, later).
+2. **On-device, online (40 s).** _Online_ and _On-device AI ready_. A sample course: the routing
+   preview says where and why. Summary and flashcards with the ⚡ On-device badge. A quiz, also
+   on-device, with a right answer and a wrong one explained.
+3. **Offline (45 s).** The network drops. Select a passage, **Explain simply**: ⚡ on-device.
+   A photo of a handwritten page is read by Gemini Nano on the device, then becomes a second course.
+4. **Cloud by choice (25 s).** The study plan needs the larger model: offline it waits in the
+   queue; back online it runs in the cloud automatically, from the on-device summaries only.
+5. **Proof (20 s).** Router log (planned vs. actual, `ONLY_ON_DEVICE` offline, `PREFER_IN_CLOUD`
+   for the plan), the data-savings counter, Data Saver deferring cloud work.
+6. **Under the hood and close (17 s).** Firebase AI Logic hybrid SDK, both models, App Check,
+   Remote Config; links to the live app and the code.

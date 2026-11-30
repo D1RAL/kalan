@@ -141,3 +141,13 @@ data-savings estimate: a photo read on the device is the largest upload Kalan av
 value, including the dev-only debug token, into the production bundle. The variables are now listed
 one by one and the debug token is read only under `import.meta.env.DEV`. Checked by searching the
 built bundle for the token before deploying.
+
+### 2026-11-30: The study plan is built from on-device summaries, in the cloud
+
+Planning several courses up to an exam is the one task worth sending to the cloud by choice
+(`cloud-complex-task`). Its input is not the notes but a digest of what Gemini Nano already produced
+(summaries, key points) plus progress signals (best quiz score, flashcards due), with an excerpt only
+for a course that has no summary yet. Two courses come to about 2,300 characters. The plan is
+written in the courses' shared language, English when they differ, and the UI shows the number of
+characters sent. Offline or with Data Saver on, the request is stored as queued in a new `plans`
+store (IndexedDB v2, with a migration test) and the existing queue drain runs it later.

@@ -1,6 +1,7 @@
 # Kalan — offline-first AI study companion
 
-**Kalan turns course notes into summaries and flashcards with AI that runs on the student's own device.**
+**Kalan turns course notes, PDFs and photos of a notebook into summaries, flashcards and quizzes with
+AI that runs on the student's own device**, and explains any passage simply.
 It works offline, keeps notes private and saves mobile data. A **Smart Router** built on
 **Firebase AI Logic hybrid inference** decides, task by task, whether to run on-device (Gemini Nano in
 Chrome), in the cloud (Gemini), or later.
@@ -9,7 +10,9 @@ _Kalan_ means _to study_ in Dioula and Bambara, languages spoken across Côte d'
 
 ![Kalan home screen](docs/images/home.png)
 
-> 🎬 Demo video / GIF: _coming soon_ (recorded once the Firebase project is connected).
+**Live app: https://kalan-f5bb0.web.app**
+
+> 🎬 Demo video / GIF: _coming soon_.
 
 ---
 
@@ -33,7 +36,7 @@ For every task, a pure, unit-tested function ([`decideRoute`](src/lib/ai/router.
 1. **On-device model availability**: `available`, `downloadable`, `downloading`, `unavailable`, or no Prompt API.
 2. **Connectivity**: online or offline.
 3. **Input size** compared with Gemini Nano's context window. Short notes run locally; long documents go to the cloud.
-4. **Task complexity**: a per-task policy table. Summaries and flashcards prefer local; multi-chapter study plans need the cloud.
+4. **Task complexity**: a per-task policy table. Summaries, flashcards, quizzes, explanations and photo reading prefer local; multi-chapter study plans need the cloud.
 5. **Data Saver**: a user switch that keeps AI on the device, forbids silent cloud fallback and defers cloud-only work.
 
 | Situation                                      | Runs                                    | `InferenceMode`    |
@@ -56,6 +59,9 @@ Full decision table and design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - **Paste notes, get a summary and flashcards.** One-click English and French samples are included.
 - **Import a PDF, read on the device.** pdf.js extracts the text locally: the course file never leaves the computer. pdf.js is downloaded only on first use (no cost for students who never import a PDF), then cached for offline use.
+- **Photo of handwritten notes.** Snap notebook pages (up to 6): Gemini Nano reads them **on the device** when Chrome supports image input, so the photo, the heaviest upload of all, never leaves the computer. Otherwise Gemini reads it in the cloud. Photos are scaled down to 1600 px JPEG first. The text stays editable before anything is generated.
+- **Multiple-choice quiz with explanations**, generated on-device first and then played fully offline: shuffled choices, instant feedback with the reason, keyboard shortcuts (1-4, Enter) and a best score per set of notes. The model writes the right answer and the wrong ones separately, so a quiz can never point at the wrong choice.
+- **"Explain simply"**: select any passage of your notes and get a plain-language explanation with an everyday example, on-device when possible (it works offline), in the language of the notes.
 - **Live routing preview** while typing: see where the work will run before you start it.
 - **On-device first** with Gemini Nano. A one-click install shows download progress (`initializeDeviceModel`).
 - **Data Saver**, plus an **offline queue** persisted in IndexedDB. Queued tasks are re-routed automatically when the connection returns, Data Saver is switched off or Nano becomes ready.
@@ -71,18 +77,19 @@ Full decision table and design: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 Firebase AI Logic (`firebase/ai`, Firebase JS SDK **13.4**) is imported and **called at runtime** in these places:
 
-| What                                                                                                     | Where                                                                                            |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `getAI(app, { backend: new GoogleAIBackend() })`, created only after App Check is initialized            | [`src/lib/ai/hybridClient.ts#L41`](src/lib/ai/hybridClient.ts#L41)                               |
-| `getGenerativeModel(ai, { mode, inCloudParams, onDeviceParams })`, one cached instance per mode × schema | [`src/lib/ai/hybridClient.ts#L56`](src/lib/ai/hybridClient.ts#L56)                               |
-| `model.generateContent(prompt)` and `response.inferenceSource`                                           | [`src/lib/ai/hybridClient.ts#L86-L91`](src/lib/ai/hybridClient.ts#L86-L91)                       |
-| `model.initializeDeviceModel(onProgress)` (on-device model download)                                     | [`src/lib/ai/hybridClient.ts#L110`](src/lib/ai/hybridClient.ts#L110)                             |
-| Structured output: `Schema.object` → `responseSchema` (cloud) and `responseConstraint` (on-device)       | [`src/lib/ai/responseSchemas.ts`](src/lib/ai/responseSchemas.ts)                                 |
-| `InferenceMode` chosen per task by the Smart Router                                                      | [`src/lib/ai/router.ts#L80`](src/lib/ai/router.ts#L80)                                           |
-| `AIError` / `AIErrorCode` mapped to user-facing errors and recovery                                      | [`src/lib/ai/errors.ts#L57`](src/lib/ai/errors.ts#L57)                                           |
-| Runtime call path: UI → `runMaterialTask` → `runTask` → `generate`                                       | [`src/features/study-material/generation.ts#L49`](src/features/study-material/generation.ts#L49) |
-| **App Check** (reCAPTCHA Enterprise, debug provider in dev builds only)                                  | [`src/lib/firebase/appCheck.ts`](src/lib/firebase/appCheck.ts)                                   |
-| **Remote Config** (router thresholds, cloud model)                                                       | [`src/lib/firebase/remoteConfig.ts`](src/lib/firebase/remoteConfig.ts)                           |
+| What                                                                                                       | Where                                                                                            |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `getAI(app, { backend: new GoogleAIBackend() })`, created only after App Check is initialized              | [`src/lib/ai/hybridClient.ts#L44`](src/lib/ai/hybridClient.ts#L44)                               |
+| `getGenerativeModel(ai, { mode, inCloudParams, onDeviceParams })`, one cached instance per mode × schema   | [`src/lib/ai/hybridClient.ts#L65`](src/lib/ai/hybridClient.ts#L65)                               |
+| `model.generateContent(prompt)` (text, or a photo as `inlineData` + prompt) and `response.inferenceSource` | [`src/lib/ai/hybridClient.ts#L106-L113`](src/lib/ai/hybridClient.ts#L106-L113)                   |
+| On-device **image input**: a session created with `expectedInputs: [text, image]`, probed separately       | [`src/lib/ai/capabilities.ts`](src/lib/ai/capabilities.ts)                                       |
+| `model.initializeDeviceModel(onProgress)` (on-device model download)                                       | [`src/lib/ai/hybridClient.ts#L133`](src/lib/ai/hybridClient.ts#L133)                             |
+| Structured output: `Schema.object` → `responseSchema` (cloud) and `responseConstraint` (on-device)         | [`src/lib/ai/responseSchemas.ts`](src/lib/ai/responseSchemas.ts)                                 |
+| `InferenceMode` chosen per task by the Smart Router                                                        | [`src/lib/ai/router.ts#L80`](src/lib/ai/router.ts#L80)                                           |
+| `AIError` / `AIErrorCode` mapped to user-facing errors and recovery                                        | [`src/lib/ai/errors.ts#L57`](src/lib/ai/errors.ts#L57)                                           |
+| Runtime call path: UI → `runMaterialTask` / `explainPassage` / `readPhotos` → `runTask` → `generate`       | [`src/features/study-material/generation.ts#L55`](src/features/study-material/generation.ts#L55) |
+| **App Check** (reCAPTCHA Enterprise, debug provider in dev builds only)                                    | [`src/lib/firebase/appCheck.ts`](src/lib/firebase/appCheck.ts)                                   |
+| **Remote Config** (router thresholds, cloud model)                                                         | [`src/lib/firebase/remoteConfig.ts`](src/lib/firebase/remoteConfig.ts)                           |
 
 **SDK behaviors we verified in the source, and how Kalan handles them** (details in [ARCHITECTURE.md](docs/ARCHITECTURE.md#sdk-behaviors-that-shaped-the-design)):
 
@@ -188,11 +195,13 @@ If a Firebase value is missing, Kalan shows a setup screen that lists the missin
 
 1. Click **New notes**, then **Try a sample** (English or French). The **routing preview** shows where the work will run.
 2. Click **Create summary & flashcards**. Each result carries a ⚡/☁️ badge and the router's reason.
-3. Open **Router log** to compare the planned and actual inference for each task.
-4. Go offline (DevTools › Network › Offline): short notes still run on-device, and long notes are chunked locally.
+3. Click **Create a quiz** and play it; open **Original notes**, select a sentence and click **Explain simply**.
+   In **New notes**, **Photo of notes** turns a picture of a notebook page into editable text.
+4. Open **Router log** to compare the planned and actual inference for each task.
+5. Go offline (DevTools › Network › Offline): short notes still run on-device, and long notes are chunked locally.
    Without Nano, tasks are **queued** and run automatically when you are back online.
-5. Switch on **Data Saver**: nothing goes to the cloud silently. Cloud-only work waits for your permission.
-6. Click **Review** to study the flashcards with no connection at all.
+6. Switch on **Data Saver**: nothing goes to the cloud silently. Cloud-only work waits for your permission.
+7. Click **Review** to study the flashcards, or replay the quiz, with no connection at all.
 
 ## Scripts
 
@@ -241,8 +250,7 @@ React 19 · TypeScript 6 (strict) · Vite 8 · Tailwind CSS 4 · Firebase JS SDK
 
 ## Roadmap
 
-Quiz, "explain simply", cloud study plans, Firebase Auth and Firestore sync, French UI and an
-Impact page are planned. See [docs/ROADMAP.md](docs/ROADMAP.md). Technical decisions are logged in
+Cloud study plans, Firebase Auth and Firestore sync, and a French UI are planned. See [docs/ROADMAP.md](docs/ROADMAP.md). Technical decisions are logged in
 [docs/DECISIONS.md](docs/DECISIONS.md).
 
 ## Hackathon checklist (#BuildHybridAI)

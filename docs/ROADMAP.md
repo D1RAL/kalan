@@ -13,8 +13,8 @@ Deadline: **30 November 2026, 14:00 PST (22:00 GMT, Abidjan)**.
 
 ## Phase 2: More study tasks (23–24 Nov)
 
-- [ ] **Quiz (MCQ with explanations)**, on-device preferred. The router policy already exists (`quiz`).
-- [ ] **"Explain simply"** on a selected passage, on-device only (`explain`, not chunkable).
+- [x] **Quiz (MCQ with explanations)**, on-device preferred, played offline with a best score. _(30 Nov)_
+- [x] **"Explain simply"** on a passage selected in the notes, on-device preferred (`explain`, not chunkable). _(30 Nov)_
 - [x] **PDF import** with text extracted locally by pdf.js. The file never leaves the device. _(29 Nov)_
 - [ ] **Multi-chapter study plan**, a cloud task (`study-plan`) that exercises the queue and Data Saver deferral.
 
@@ -28,11 +28,11 @@ Deadline: **30 November 2026, 14:00 PST (22:00 GMT, Abidjan)**.
 
 - [ ] French UI (`src/i18n/fr.ts`, typed against the English catalog) and a language switch.
 - [ ] **Impact page**: on-device vs. cloud requests, estimated data saved (and its cost in local data-bundle prices), offline study sessions.
-- [ ] Photo of handwritten notes (JPEG/PNG input, supported on-device by the SDK).
+- [x] Photo of handwritten notes (JPEG input, read on-device when Chrome supports image input). _(30 Nov)_
 
 ## Phase 5: Ship (28–30 Nov)
 
-- [ ] Deploy to Firebase Hosting with production App Check (reCAPTCHA Enterprise key for the hosting domains).
+- [x] Deploy to Firebase Hosting with production App Check (reCAPTCHA Enterprise key for the hosting domains). _(30 Nov)_
 - [ ] Verify the full flow on a machine with Gemini Nano: on-device, offline, Data Saver, queue.
 - [ ] Demo video, screenshots and GIF in the README, Devpost write-up (English).
 - [ ] Final accessibility and performance pass (Lighthouse), bundle splitting for the Firebase SDK.

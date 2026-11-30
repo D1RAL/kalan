@@ -110,3 +110,34 @@ through Firebase AI Logic.
 On 115 characters of notes, asking for at least 4 cards made Nano write cards about the notes'
 language and output format. Prompts now put the notes before the rules, forbid questions about the
 notes themselves and ask for "up to" N cards, with N ≈ 1 per 250 characters (2 to 15).
+
+### 2026-11-30: Quiz answers are written as "answer + wrong answers", not "choices + index"
+
+A small model asked for a list of choices plus the index of the right one can be off by one or point
+at the wrong choice. The quiz schema asks for `answer` and `distractors` separately; the UI shuffles
+them (on every attempt). Normalization drops wrong answers that repeat the right one, and a question
+left with no wrong answer; a quiz with no usable question counts as invalid output, so the engine's
+cloud recovery applies.
+
+### 2026-11-30: "Explain simply" is answered, never queued
+
+An explanation is wanted now, about a passage on screen, so it is not stored and not queued. When it
+cannot run (offline without Nano), the UI says so; with Data Saver on, the student can allow one
+cloud run. The language is detected on the whole material, since a short selection is often too
+short to detect.
+
+### 2026-11-30: Photos are routed on Chrome's image-input probe
+
+Image input is a separate Chrome capability (`prompt-api-multimodal-input`): Nano can be ready for
+text but not for images. Before reading photos, Kalan probes `availability()` with image
+`expectedInputs` and gives that status to the router, so a photo goes to the cloud (or waits) instead
+of failing on-device. Photos are decoded with their EXIF orientation, scaled to 1600 px and
+re-encoded as JPEG (one of the two types the SDK sends to Nano). The base64 size counts in the
+data-savings estimate: a photo read on the device is the largest upload Kalan avoids.
+
+### 2026-11-30: The production bundle must not contain the App Check debug token
+
+`loadFirebaseEnv()` used to receive `import.meta.env` whole, which made Vite inline every `VITE_*`
+value, including the dev-only debug token, into the production bundle. The variables are now listed
+one by one and the debug token is read only under `import.meta.env.DEV`. Checked by searching the
+built bundle for the token before deploying.

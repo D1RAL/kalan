@@ -8,7 +8,7 @@ Chrome), in the cloud (Gemini), or later.
 
 _Kalan_ means _to study_ in Dioula and Bambara, languages spoken across Côte d'Ivoire, Mali and Burkina Faso.
 
-**Live app: https://kalan-f5bb0.web.app** · 🎬 **Demo video (2 min 51):** _YouTube link coming_
+**Live app: https://kalan-f5bb0.web.app** · 🎬 **Demo video (2 min 51):** https://youtu.be/XyUwzIL8hZc
 
 Screenshots from the demo, recorded on a laptop with Gemini Nano (Chrome 158):
 

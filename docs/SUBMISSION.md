@@ -113,7 +113,7 @@ PDFs page by page with the same on-device image path as photos, and study-plan r
 
 - Code: https://github.com/D1RAL/kalan
 - Live app: https://kalan-f5bb0.web.app
-- Demo video: _(add the YouTube link)_
+- Demo video: https://youtu.be/XyUwzIL8hZc
 
 ## Demo video (2 min 51, captioned, no voice-over, original background music)
 

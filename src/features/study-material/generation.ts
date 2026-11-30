@@ -7,10 +7,15 @@ import {
   taskKey,
   taskStateStore,
 } from '../../app/state';
+import { probeImageInput } from '../../lib/ai/capabilities';
 import {
+  explainTask,
   flashcardsTask,
+  quizTask,
+  resultSource,
   runTask,
   summaryTask,
+  transcribeTask,
   type EngineDeps,
   type RoutingContext,
   type TaskRun,
@@ -18,9 +23,12 @@ import {
 import { classifyAIError } from '../../lib/ai/errors';
 import { generate } from '../../lib/ai/hybridClient';
 import { RESPONSE_SCHEMAS, toPlainJsonSchema } from '../../lib/ai/responseSchemas';
-import { decideRoute } from '../../lib/ai/router';
+import { decideRoute, type RouteReasonCode } from '../../lib/ai/router';
+import type { ExplainOutput, TranscribeOutput } from '../../lib/ai/schemas';
 import { logRouteDecision } from '../../lib/ai/routerLog';
 import { tallyCalls } from '../../lib/ai/savings';
+import type { CallRecord, ResultSource } from '../../lib/ai/types';
+import { prepareImage } from '../../lib/image/prepareImage';
 import {
   addStats,
   enqueueJob,
@@ -30,7 +38,7 @@ import {
   replaceFlashcards,
   updateMaterial,
 } from '../../lib/storage/repositories';
-import type { GenerationMeta, MaterialTask } from '../../lib/storage/types';
+import type { GenerationMeta, MaterialTask, StudyMaterial } from '../../lib/storage/types';
 
 /** Snapshot of the live conditions the Smart Router decides on. */
 export function currentRoutingContext(overrides: Partial<RoutingContext> = {}): RoutingContext {
@@ -45,13 +53,17 @@ export function currentRoutingContext(overrides: Partial<RoutingContext> = {}): 
 
 /** Wires the engine to the real Firebase AI Logic client and the router log. */
 const engineDeps: EngineDeps = {
-  generate: (prompt, output, mode) =>
-    generate(prompt, {
-      mode,
-      output,
-      languages: onDeviceStore.get().languages,
-      cloudModel: aiSettingsStore.get().cloudModel,
-    }),
+  generate: (prompt, output, mode, images) =>
+    generate(
+      prompt,
+      {
+        mode,
+        output,
+        languages: onDeviceStore.get().languages,
+        cloudModel: aiSettingsStore.get().cloudModel,
+      },
+      images,
+    ),
   log: logRouteDecision,
 };
 
@@ -108,6 +120,14 @@ export async function runMaterialTask(
         const summary = { data: run.data, meta: metaOf(run) };
         await updateMaterial(materialId, (m) => ({ ...m, summary }));
       });
+    } else if (task === 'quiz') {
+      const run = await runTask(quizTask, material.text, context, engineDeps);
+      await finish(run, async () => {
+        if (run.status !== 'done') return;
+        // A new quiz has new questions: the previous best score no longer applies.
+        const quiz = { data: run.data, meta: metaOf(run) };
+        await updateMaterial(materialId, (m) => ({ ...m, quiz }));
+      });
     } else {
       const run = await runTask(flashcardsTask, material.text, context, engineDeps);
       await finish(run, async () => {
@@ -127,6 +147,75 @@ export async function runMaterialTask(
   } finally {
     if (taskStateStore.get()[key]?.status === 'running') setTaskState(key, null);
   }
+}
+
+export type ExplainResult =
+  | { status: 'done'; data: ExplainOutput; meta: GenerationMeta }
+  | { status: 'queued'; reasonCode: RouteReasonCode };
+
+/**
+ * "Explain simply" on a passage of a material. The answer is shown, not stored, so a task that
+ * cannot run now is reported to the UI instead of being queued.
+ *
+ * @throws KalanAIError when the task fails.
+ */
+export async function explainPassage(
+  material: StudyMaterial,
+  passage: string,
+  options: { allowCloud?: boolean } = {},
+): Promise<ExplainResult> {
+  const context = currentRoutingContext(options.allowCloud ? { dataSaver: false } : {});
+  const task = explainTask({ topic: material.title, materialText: material.text });
+  const run = await runTask(task, passage, context, engineDeps);
+  if (run.status === 'queued') return { status: 'queued', reasonCode: run.decision.reason.code };
+  await recordUsage(run);
+  return { status: 'done', data: run.data, meta: metaOf(run) };
+}
+
+export type PhotoReadResult =
+  | { status: 'done'; title: string; text: string; source: ResultSource }
+  | { status: 'unavailable'; reasonCode: RouteReasonCode };
+
+/**
+ * Reads photos of notes into text, one photo per model call. Image input is its own Chrome
+ * capability, so the router decides on the image probe rather than the text model's status:
+ * without on-device image support, photos go to the cloud (or wait for a connection).
+ *
+ * @throws ImageImportError for an unreadable file, KalanAIError when the model fails.
+ */
+export async function readPhotos(
+  files: readonly Blob[],
+  onProgress: (index: number, total: number) => void,
+  options: { allowCloud?: boolean } = {},
+): Promise<PhotoReadResult> {
+  const imageStatus = await probeImageInput(onDeviceStore.get().languages);
+  const context = currentRoutingContext({
+    onDevice: imageStatus,
+    ...(options.allowCloud ? { dataSaver: false } : {}),
+  });
+  const pages: TranscribeOutput[] = [];
+  const calls: CallRecord[] = [];
+  for (const [index, file] of files.entries()) {
+    onProgress(index + 1, files.length);
+    const image = await prepareImage(file);
+    const part = files.length > 1 ? { index, total: files.length } : undefined;
+    const run = await runTask(transcribeTask(image, part), '', context, engineDeps);
+    if (run.status === 'queued') {
+      return { status: 'unavailable', reasonCode: run.decision.reason.code };
+    }
+    await recordUsage(run);
+    pages.push(run.data);
+    calls.push(...run.calls);
+  }
+  return {
+    status: 'done',
+    title: pages.find((page) => page.title)?.title ?? '',
+    text: pages
+      .map((page) => page.text)
+      .filter(Boolean)
+      .join('\n\n'),
+    source: resultSource(calls),
+  };
 }
 
 /** Runs both tasks for new notes, one after the other (one on-device session at a time). */

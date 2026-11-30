@@ -48,6 +48,29 @@ export function textSessionOptions(languages: readonly string[]): LanguageModelC
 }
 
 /**
+ * On-device session options for reading photos: text and image in, text out. Image input is a
+ * separate Chrome capability (the `prompt-api-multimodal-input` flag), so it is probed separately.
+ */
+export function imageSessionOptions(languages: readonly string[]): LanguageModelCreateOptions {
+  return {
+    expectedInputs: [{ type: 'text', languages: [...languages] }, { type: 'image' }],
+    expectedOutputs: [{ type: 'text', languages: [...languages] }],
+  };
+}
+
+/** Whether Gemini Nano can read images here (same statuses as `probeOnDevice`). */
+export async function probeImageInput(languages: readonly string[]): Promise<OnDeviceStatus> {
+  const api = promptApi();
+  if (!api) return 'unsupported';
+  try {
+    const status = (await api.availability(imageSessionOptions(languages))) as OnDeviceStatus;
+    return KNOWN_STATUSES.has(status) ? status : 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+/**
  * Probes Gemini Nano availability with the exact options the SDK will use.
  *
  * Firebase AI Logic has no public availability method: internally it calls

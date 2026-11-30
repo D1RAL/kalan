@@ -25,4 +25,6 @@ export const TASK_PROFILES: Readonly<Record<TaskKind, TaskProfile>> = {
   quiz: { preference: 'on-device', chunkable: true },
   explain: { preference: 'on-device', chunkable: false },
   'study-plan': { preference: 'cloud', chunkable: false },
+  // Reading a photo of notes: Gemini Nano accepts images, and the photo is the heaviest upload.
+  transcribe: { preference: 'on-device', chunkable: false },
 };

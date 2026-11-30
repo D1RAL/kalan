@@ -51,7 +51,10 @@ function LogEntry({ entry }: { entry: RouterLogEntry }) {
       <div className="flex items-center justify-between gap-2">
         <span className="font-semibold">{t(`task.${entry.task}`)}</span>
         <span className="text-muted text-xs tabular-nums">
-          {formatTime(entry.at)} · {t('log.chars', { count: formatNumber(entry.inputChars) })}
+          {formatTime(entry.at)}
+          {/* A photo has no text input: its size is not a character count. */}
+          {entry.inputChars > 0 &&
+            ` · ${t('log.chars', { count: formatNumber(entry.inputChars) })}`}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">

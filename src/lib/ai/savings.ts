@@ -19,6 +19,8 @@ export function estimateCloudBytes(
   prompt: string,
   outputText: string,
   responseSchema: unknown,
+  /** Base64 length of the images sent inline with the prompt (a photo of notes: hundreds of KB). */
+  imageBytes = 0,
 ): number {
   const request = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
@@ -29,7 +31,7 @@ export function estimateCloudBytes(
       { content: { role: 'model', parts: [{ text: outputText }] }, finishReason: 'STOP' },
     ],
   };
-  return byteLength(request) + byteLength(response) + CLOUD_REQUEST_OVERHEAD_BYTES;
+  return byteLength(request) + byteLength(response) + imageBytes + CLOUD_REQUEST_OVERHEAD_BYTES;
 }
 
 export interface UsageDelta {
@@ -50,7 +52,8 @@ export function tallyCalls(
             ...acc,
             onDeviceRequests: acc.onDeviceRequests + 1,
             bytesSaved:
-              acc.bytesSaved + estimateCloudBytes(call.prompt, call.text, schemaFor(call)),
+              acc.bytesSaved +
+              estimateCloudBytes(call.prompt, call.text, schemaFor(call), call.imageBytes),
           }
         : { ...acc, cloudRequests: acc.cloudRequests + 1 },
     { onDeviceRequests: 0, cloudRequests: 0, bytesSaved: 0 },

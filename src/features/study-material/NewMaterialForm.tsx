@@ -14,6 +14,7 @@ import { createMaterial } from '../../lib/storage/repositories';
 import { useStore } from '../../lib/useStore';
 import { generateStudySet } from './generation';
 import { PdfImport } from './PdfImport';
+import { PhotoImport } from './PhotoImport';
 import { SAMPLE_EN, SAMPLE_FR, type SampleNotes } from './sampleNotes';
 
 const MIN_CHARS = 80;
@@ -131,12 +132,23 @@ export function NewMaterialForm({
               {t('new.chars', { count: formatNumber(chars) })}
             </span>
           </div>
-          <PdfImport
-            onText={(pdfText, fileName) => {
-              setText(pdfText);
-              setTitle((current) => current || fileName);
-            }}
-          />
+          <div className="flex flex-col gap-2">
+            <PdfImport
+              onText={(pdfText, fileName) => {
+                setText(pdfText);
+                setTitle((current) => current || fileName);
+              }}
+            />
+            <PhotoImport
+              onText={(photoText, photoTitle) => {
+                // Appended, so several photo imports build up one set of notes.
+                setText((current) =>
+                  current.trim() ? `${current.trim()}\n\n${photoText}` : photoText,
+                );
+                setTitle((current) => current || photoTitle);
+              }}
+            />
+          </div>
           <textarea
             id={textId}
             value={text}

@@ -1,27 +1,44 @@
 import { InferenceMode } from 'firebase/ai';
 import { chunkText } from './chunking';
 import type { AiSettings } from './config';
-import {
-  classifyAIError,
-  isConnectivityError,
-  isRecoverableInCloud,
-  type KalanAIError,
-} from './errors';
+import { classifyAIError, isConnectivityError, isRecoverableInCloud, KalanAIError } from './errors';
 import { detectLanguage } from './language';
-import { flashcardsPrompt, mergeSummariesPrompt, summaryPrompt } from './prompts';
+import {
+  explainPrompt,
+  flashcardsPrompt,
+  mergeSummariesPrompt,
+  quizPrompt,
+  summaryPrompt,
+  transcribePrompt,
+} from './prompts';
 import { decideRoute, type RouteDecision } from './router';
 import type { RouterLogger } from './routerLog';
 import {
+  explainSchema,
   flashcardsSchema,
   MAX_FLASHCARDS,
+  MAX_QUIZ_QUESTIONS,
   normalizeFlashcards,
+  normalizeQuiz,
   normalizeSummary,
+  quizSchema,
   summarySchema,
+  transcribeSchema,
+  type ExplainOutput,
   type FlashcardsOutput,
+  type QuizOutput,
   type SummaryOutput,
+  type TranscribeOutput,
 } from './schemas';
 import { generateStructured, type Generate, type StructuredResult } from './structured';
-import type { CallRecord, OnDeviceStatus, OutputKind, ResultSource, TaskKind } from './types';
+import type {
+  CallRecord,
+  InlineImage,
+  OnDeviceStatus,
+  OutputKind,
+  ResultSource,
+  TaskKind,
+} from './types';
 
 /** Live conditions the router decides on. */
 export interface RoutingContext {
@@ -36,6 +53,7 @@ export type ModeGenerate = (
   prompt: string,
   output: OutputKind,
   mode: InferenceMode,
+  images?: readonly InlineImage[],
 ) => Promise<CallRecord>;
 
 export interface EngineDeps {
@@ -166,6 +184,95 @@ export const flashcardsTask: TaskDefinition<FlashcardsOutput> = {
 };
 
 /**
+ * Quiz length scaled to the material: ~1 question per 400 characters, 2 to 10. A question needs
+ * more material than a flashcard (one right answer and three plausible wrong ones).
+ */
+export function quizQuestionCountFor(chars: number): number {
+  return Math.min(MAX_QUIZ_QUESTIONS, Math.max(2, Math.round(chars / 400)));
+}
+
+/** Keeps only usable questions; an answer with none left counts as unusable output. */
+function usableQuiz(output: QuizOutput, max: number): QuizOutput {
+  const quiz = normalizeQuiz(output, max);
+  if (quiz.questions.length === 0) {
+    throw new KalanAIError('invalid-output', 'No usable quiz question (no distinct wrong answer)');
+  }
+  return quiz;
+}
+
+/** Quiz task (multiple choice with explanations). Chunked plans write questions per chunk. */
+export const quizTask: TaskDefinition<QuizOutput> = {
+  kind: 'quiz',
+  async run(text, plan, generate) {
+    const language = detectLanguage(text);
+    const total = quizQuestionCountFor(text.length);
+    const chunks = plan.strategy === 'chunked' ? chunkText(text, plan.chunkChars) : [text];
+    if (chunks.length <= 1) {
+      const single = await generateStructured(
+        generate,
+        quizPrompt(text, total, { language }),
+        'quiz',
+        quizSchema,
+      );
+      return { ...single, data: usableQuiz(single.data, total) };
+    }
+    const perChunk = Math.max(2, Math.ceil(total / chunks.length));
+    const parts = await sequential(chunks, (chunk, index) =>
+      generateStructured(
+        generate,
+        quizPrompt(chunk, perChunk, { part: { index, total: chunks.length }, language }),
+        'quiz',
+        quizSchema,
+      ),
+    );
+    return {
+      data: usableQuiz({ questions: parts.flatMap((p) => p.data.questions) }, total),
+      calls: parts.flatMap((p) => p.calls),
+    };
+  },
+};
+
+/**
+ * "Explain simply" for one selected passage. Never chunked (the router does not split `explain`
+ * and callers cap the passage at `MAX_EXPLAIN_CHARS`). The language is detected on the whole
+ * material: a short selection is often too short to detect reliably.
+ */
+export function explainTask(context: {
+  topic?: string;
+  materialText?: string;
+}): TaskDefinition<ExplainOutput> {
+  return {
+    kind: 'explain',
+    run(text, _plan, generate) {
+      const language = detectLanguage(context.materialText ?? text) ?? detectLanguage(text);
+      return generateStructured(
+        generate,
+        explainPrompt(text, { topic: context.topic, language }),
+        'explain',
+        explainSchema,
+      );
+    },
+  };
+}
+
+/**
+ * Reads one photo of notes. The task input is the image, not text: `runTask` receives an empty
+ * string, so the router sees an input that fits the on-device model.
+ */
+export function transcribeTask(
+  image: InlineImage,
+  part?: { index: number; total: number },
+): TaskDefinition<TranscribeOutput> {
+  return {
+    kind: 'transcribe',
+    run: (_text, _plan, generate) =>
+      generateStructured(generate, transcribePrompt({ part }), 'transcribe', transcribeSchema, [
+        image,
+      ]),
+  };
+}
+
+/**
  * Routes and runs one task end to end:
  * 1. asks the Smart Router where to run it (and logs the decision);
  * 2. queues it if it cannot run now;
@@ -210,8 +317,8 @@ export async function runTask<T>(
   };
   const withMode =
     (mode: InferenceMode): Generate =>
-    (prompt, output) =>
-      deps.generate(prompt, output, mode);
+    (prompt, output, images) =>
+      deps.generate(prompt, output, mode, images);
 
   // Keeps the on-device failure visible in the Router log when the cloud takes over (or fails too).
   const localDetails = (localError?: KalanAIError) =>

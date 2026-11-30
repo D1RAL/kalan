@@ -29,6 +29,47 @@ export const flashcardsSchema = z.object({
 });
 export type FlashcardsOutput = z.infer<typeof flashcardsSchema>;
 
+export const MAX_QUIZ_QUESTIONS = 10;
+/** Wrong answers kept per question: with the right answer, at most 4 choices. */
+export const MAX_DISTRACTORS = 3;
+
+/**
+ * The model writes the right answer and the wrong ones separately; the UI shuffles them.
+ * Asking a small model for a list of choices plus the index of the right one is error-prone
+ * (0- vs 1-based, index pointing at the wrong choice); this shape cannot be inconsistent.
+ */
+export const quizQuestionSchema = z.object({
+  question: text,
+  answer: text,
+  distractors: z.array(text).min(1),
+  explanation: text,
+});
+export type QuizQuestion = z.infer<typeof quizQuestionSchema>;
+
+export const quizSchema = z.object({
+  questions: z.array(quizQuestionSchema).min(1),
+});
+export type QuizOutput = z.infer<typeof quizSchema>;
+
+/** Longest passage "Explain simply" accepts: it must fit one on-device pass with room to answer. */
+export const MAX_EXPLAIN_CHARS = 1500;
+
+export const explainSchema = z.object({
+  explanation: text,
+  example: text,
+});
+export type ExplainOutput = z.infer<typeof explainSchema>;
+
+/**
+ * A photo of notes read by the model. `text` may be empty: that is how the model says the photo
+ * holds no readable notes, which the UI reports instead of retrying.
+ */
+export const transcribeSchema = z.object({
+  title: z.string().trim().max(160),
+  text: z.string().trim(),
+});
+export type TranscribeOutput = z.infer<typeof transcribeSchema>;
+
 const dedupeKey = (s: string) =>
   s
     .toLowerCase()
@@ -60,4 +101,28 @@ export function normalizeFlashcards(
     return true;
   });
   return { cards: cards.slice(0, max) };
+}
+
+/**
+ * Removes duplicate questions and, per question, wrong answers that repeat each other or the
+ * right answer. A question left with no wrong answer is dropped, and the quiz is capped at `max`.
+ */
+export function normalizeQuiz(output: QuizOutput, max = MAX_QUIZ_QUESTIONS): QuizOutput {
+  const seen = new Set<string>();
+  const questions: QuizQuestion[] = [];
+  for (const q of output.questions) {
+    const key = dedupeKey(q.question);
+    if (!key || seen.has(key)) continue;
+    const used = new Set([dedupeKey(q.answer)]);
+    const distractors = q.distractors.filter((d) => {
+      const dKey = dedupeKey(d);
+      if (!dKey || used.has(dKey)) return false;
+      used.add(dKey);
+      return true;
+    });
+    if (distractors.length === 0) continue;
+    seen.add(key);
+    questions.push({ ...q, distractors: distractors.slice(0, MAX_DISTRACTORS) });
+  }
+  return { questions: questions.slice(0, max) };
 }

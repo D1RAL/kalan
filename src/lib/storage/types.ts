@@ -1,9 +1,9 @@
 import type { RouteReasonCode } from '../ai/router';
-import type { FlashcardOutput, SummaryOutput } from '../ai/schemas';
+import type { FlashcardOutput, QuizOutput, SummaryOutput } from '../ai/schemas';
 import type { ResultSource } from '../ai/types';
 
 /** The tasks Kalan can run on a study material and persist. */
-export type MaterialTask = 'summary' | 'flashcards';
+export type MaterialTask = 'summary' | 'flashcards' | 'quiz';
 
 /** How and where a result was generated — shown next to every result. */
 export interface GenerationMeta {
@@ -24,6 +24,15 @@ export interface StudyMaterial {
   updatedAt: number;
   summary?: { data: SummaryOutput; meta: GenerationMeta };
   flashcardsMeta?: GenerationMeta;
+  /** Stored on the material (no extra store): a quiz is small and always read with it. */
+  quiz?: { data: QuizOutput; meta: GenerationMeta; best?: QuizScore };
+}
+
+/** Best result on a material's current quiz (reset when the quiz is regenerated). */
+export interface QuizScore {
+  correct: number;
+  total: number;
+  at: number;
 }
 
 /** A flashcard with its Leitner-box review state. */

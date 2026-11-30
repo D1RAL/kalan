@@ -6,12 +6,13 @@ import {
   InferenceSource,
   type AI,
   type GenerativeModel,
+  type Part,
 } from 'firebase/ai';
 import { getFirebaseServices } from '../firebase';
-import { hasPromptApi, textSessionOptions } from './capabilities';
+import { hasPromptApi, imageSessionOptions, textSessionOptions } from './capabilities';
 import { KalanAIError } from './errors';
 import { RESPONSE_SCHEMAS, toPlainJsonSchema } from './responseSchemas';
-import type { CallRecord, OutputKind } from './types';
+import type { CallRecord, InlineImage, OutputKind } from './types';
 
 /**
  * Firebase AI Logic hybrid client: the only module that talks to `firebase/ai`.
@@ -28,6 +29,8 @@ export interface ModelSpec {
   languages: readonly string[];
   /** Cloud model name (from Remote Config). */
   cloudModel: string;
+  /** The prompt carries images: the on-device session must accept image input. */
+  images?: boolean;
 }
 
 let ai: AI | null = null;
@@ -48,7 +51,13 @@ function getAIService(): AI {
  * `responseSchema` for Gemini in the cloud and `responseConstraint` for Gemini Nano on-device.
  */
 export function getHybridModel(spec: ModelSpec): GenerativeModel {
-  const key = [spec.mode, spec.output, spec.languages.join('+'), spec.cloudModel].join('|');
+  const key = [
+    spec.mode,
+    spec.output,
+    spec.languages.join('+'),
+    spec.cloudModel,
+    spec.images ? 'images' : 'text',
+  ].join('|');
   const cached = models.get(key);
   if (cached) return cached;
 
@@ -60,7 +69,9 @@ export function getHybridModel(spec: ModelSpec): GenerativeModel {
       generationConfig: { responseMimeType: 'application/json', responseSchema },
     },
     onDeviceParams: {
-      createOptions: textSessionOptions(spec.languages),
+      createOptions: spec.images
+        ? imageSessionOptions(spec.languages)
+        : textSessionOptions(spec.languages),
       promptOptions: { responseConstraint: toPlainJsonSchema(responseSchema) },
     },
   });
@@ -75,7 +86,11 @@ export function getHybridModel(spec: ModelSpec): GenerativeModel {
  * @throws KalanAIError('on-device-unavailable') for `ONLY_ON_DEVICE` without the Prompt API:
  * the SDK would otherwise silently send the request to the cloud.
  */
-export async function generate(prompt: string, spec: ModelSpec): Promise<CallRecord> {
+export async function generate(
+  prompt: string,
+  spec: ModelSpec,
+  images: readonly InlineImage[] = [],
+): Promise<CallRecord> {
   if (spec.mode === InferenceMode.ONLY_ON_DEVICE && !hasPromptApi()) {
     throw new KalanAIError(
       'on-device-unavailable',
@@ -83,13 +98,21 @@ export async function generate(prompt: string, spec: ModelSpec): Promise<CallRec
     );
   }
   const started = performance.now();
-  const result = await getHybridModel(spec).generateContent(prompt);
+  // Images first, then the instructions: the model reads the rules last, as in text prompts.
+  const request: string | (string | Part)[] =
+    images.length > 0
+      ? [...images.map((image): Part => ({ type: 'inlineData', inlineData: { ...image } })), prompt]
+      : prompt;
+  const result = await getHybridModel({ ...spec, images: images.length > 0 }).generateContent(
+    request,
+  );
   return {
     prompt,
     output: spec.output,
     text: result.response.text(),
     source: result.response.inferenceSource === InferenceSource.ON_DEVICE ? 'on-device' : 'cloud',
     durationMs: Math.round(performance.now() - started),
+    ...(images.length > 0 && { imageBytes: images.reduce((n, i) => n + i.data.length, 0) }),
   };
 }
 

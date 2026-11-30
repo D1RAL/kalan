@@ -74,6 +74,7 @@ export const en = {
   'task.quiz': 'Quiz',
   'task.explain': 'Explain',
   'task.study-plan': 'Study plan',
+  'task.transcribe': 'Read photo',
   'task.generate': 'Generate',
   'task.regenerate': 'Regenerate',
   'task.running': 'Generating…',
@@ -92,7 +93,7 @@ export const en = {
 
   'home.title': 'Study anywhere. Even offline.',
   'home.body':
-    'Paste your course notes and Kalan turns them into a summary and flashcards. The AI runs on your device whenever it can: your notes stay private, it works without internet and it does not eat your data plan.',
+    'Paste your notes, import a PDF or snap a photo of your notebook: Kalan turns them into a summary, flashcards and a quiz, and explains any passage simply. The AI runs on your device whenever it can: your notes stay private, it works without internet and it does not eat your data plan.',
   'home.cta': 'Add your first notes',
   'home.review.one': 'Review {count} due card',
   'home.review': 'Review {count} due cards',
@@ -126,7 +127,19 @@ export const en = {
   'new.importedPartial':
     'Read the first {pages} of {total} pages on this device (long document). The PDF itself never left your computer.',
   'pdf.error.no-text':
-    'No text found in this PDF. It is probably a scanned document (photo import is planned).',
+    'No text found in this PDF. It is probably a scanned document: use “Photo of notes” with pictures of the pages instead.',
+  'new.importPhoto': 'Photo of notes',
+  'new.readingPhoto': 'Reading photo {index} of {total}…',
+  'new.photoRead.on-device':
+    'Read on this device by Gemini Nano: the photo never left your computer. Check the text below.',
+  'new.photoRead.cloud': 'Read by Gemini in the cloud. Check the text below.',
+  'new.photoRead.hybrid': 'Read partly on this device, partly in the cloud. Check the text below.',
+  'photo.error.no-text': 'No readable notes found. Try a sharper photo, in good light.',
+  'photo.error.invalid': 'This image could not be opened. Use a JPEG, PNG or WebP photo.',
+  'photo.unavailable.offline':
+    'Offline, and on-device AI can’t read photos on this device. Try again once you are back online.',
+  'photo.unavailable.dataSaver': 'Data Saver is on and on-device AI can’t read photos here.',
+  'photo.readInCloud': 'Read it in the cloud',
   'pdf.error.encrypted': 'This PDF is password-protected.',
   'pdf.error.invalid': 'This file is not a valid PDF.',
   'pdf.error.unknown': 'Kalan could not read this PDF.',
@@ -148,6 +161,39 @@ export const en = {
   'flashcards.upToDate': 'All caught up',
   'flashcards.empty': 'No flashcards yet.',
   'flashcards.box': 'Box {box}',
+
+  'quiz.count.one': '{count} question',
+  'quiz.count': '{count} questions',
+  'quiz.empty':
+    'Test yourself with multiple-choice questions written from these notes, each answer explained.',
+  'quiz.create': 'Create a quiz',
+  'quiz.ready': 'One right answer per question, explained as soon as you choose.',
+  'quiz.start': 'Start quiz',
+  'quiz.best': 'Best score: {correct}/{total}',
+  'quiz.progress': 'Question {index} of {total}',
+  'quiz.choice': 'Answer {letter}: {text}',
+  'quiz.correct': 'Correct!',
+  'quiz.wrong': 'Not quite. The right answer is highlighted.',
+  'quiz.next': 'Next question',
+  'quiz.finish': 'See my score',
+  'quiz.result.title': '{correct} / {total} correct',
+  'quiz.result.perfect': 'Perfect score! You know these notes well.',
+  'quiz.result.good': 'Well done. Go over the questions you missed with the flashcards.',
+  'quiz.result.low': 'Keep going: read the summary again, then retry the quiz.',
+  'quiz.result.newBest': 'New best score',
+  'quiz.retry': 'Retry the quiz',
+  'quiz.close': 'Close',
+
+  'explain.hint': 'select a passage to have it explained',
+  'explain.title': 'Explained simply',
+  'explain.action': 'Explain simply',
+  'explain.running': 'Explaining…',
+  'explain.example': 'Example',
+  'explain.close': 'Close the explanation',
+  'explain.tooLong': 'Select a shorter passage (up to {max} characters).',
+  'explain.unavailable': 'Can’t explain this right now',
+  'explain.offline':
+    'You are offline and on-device AI is not ready on this device. Try again once you are back online.',
 
   'review.title': 'Review',
   'review.progress': '{done} of {total}',

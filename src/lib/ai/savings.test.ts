@@ -37,6 +37,12 @@ describe('tallyCalls', () => {
     expect(delta.cloudRequests).toBe(1);
     expect(delta.bytesSaved).toBe(2 * estimateCloudBytes('p', 't', {}));
   });
+
+  it('credits the photo a cloud call would have uploaded', () => {
+    const photo = { ...call('on-device'), imageBytes: 300_000 };
+    const delta = tallyCalls([photo], () => ({}));
+    expect(delta.bytesSaved).toBe(estimateCloudBytes('p', 't', {}) + 300_000);
+  });
 });
 
 describe('Remote Config settings', () => {

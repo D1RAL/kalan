@@ -2,10 +2,14 @@ import type { z } from 'zod';
 import { KalanAIError } from './errors';
 import { parseStructured } from './parse';
 import { withCorrection } from './prompts';
-import type { CallRecord, OutputKind } from './types';
+import type { CallRecord, InlineImage, OutputKind } from './types';
 
-/** Runs one prompt against a model and reports where it ran. Injected so tests can fake it. */
-export type Generate = (prompt: string, output: OutputKind) => Promise<CallRecord>;
+/** Runs one prompt (with optional images) and reports where it ran. Injected so tests can fake it. */
+export type Generate = (
+  prompt: string,
+  output: OutputKind,
+  images?: readonly InlineImage[],
+) => Promise<CallRecord>;
 
 export interface StructuredResult<T> {
   data: T;
@@ -24,12 +28,13 @@ export async function generateStructured<T>(
   prompt: string,
   output: OutputKind,
   schema: z.ZodType<T>,
+  images?: readonly InlineImage[],
 ): Promise<StructuredResult<T>> {
-  const first = await generate(prompt, output);
+  const first = await generate(prompt, output, images);
   const firstParse = parseStructured(first.text, schema);
   if (firstParse.ok) return { data: firstParse.data, calls: [first] };
 
-  const second = await generate(withCorrection(prompt, firstParse.issues), output);
+  const second = await generate(withCorrection(prompt, firstParse.issues), output, images);
   const secondParse = parseStructured(second.text, schema);
   if (secondParse.ok) return { data: secondParse.data, calls: [first, second] };
 

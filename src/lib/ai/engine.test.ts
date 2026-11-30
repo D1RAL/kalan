@@ -2,11 +2,15 @@ import { InferenceMode } from 'firebase/ai';
 import { describe, expect, it, vi } from 'vitest';
 import { DEFAULT_AI_SETTINGS } from './config';
 import {
+  explainTask,
   flashcardCountFor,
   flashcardsTask,
+  quizQuestionCountFor,
+  quizTask,
   resultSource,
   runTask,
   summaryTask,
+  transcribeTask,
   type ModeGenerate,
   type RoutingContext,
 } from './engine';
@@ -56,6 +60,7 @@ describe('runTask', () => {
       expect.any(String),
       'summary',
       InferenceMode.PREFER_ON_DEVICE,
+      undefined, // no image
     );
     expect(log).toHaveBeenCalledOnce();
     expect(finish).toHaveBeenCalledWith(
@@ -164,6 +169,127 @@ describe('runTask', () => {
     expect(new Set(fronts).size).toBe(fronts.length);
     expect(fronts.filter((f) => f === 'Same question?')).toHaveLength(1);
     expect(run.data.cards.length).toBeLessThanOrEqual(flashcardCountFor(longText.length));
+  });
+});
+
+describe('quizTask', () => {
+  const question = (q: string, distractors: string[] = ['B', 'C', 'D']) => ({
+    question: q,
+    answer: 'A',
+    distractors,
+    explanation: 'Because the notes say so.',
+  });
+
+  it('runs on-device and keeps only usable questions', async () => {
+    const generate = fakeClient(() =>
+      JSON.stringify({ questions: [question('Q1?'), question('Q1?'), question('Q2?', ['a'])] }),
+    );
+    const run = await runTask(quizTask, 'Short notes about cells.', context(), { generate });
+
+    expect(run).toMatchObject({ status: 'done', source: 'on-device' });
+    if (run.status !== 'done') return;
+    expect(generate).toHaveBeenCalledWith(
+      expect.stringContaining('multiple-choice'),
+      'quiz',
+      InferenceMode.PREFER_ON_DEVICE,
+      undefined, // no image
+    );
+    expect(run.data.questions.map((q) => q.question)).toEqual(['Q1?']);
+  });
+
+  it('recovers in the cloud when the on-device quiz has no usable question', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    // On-device, the only wrong answer repeats the right one ("a" vs "A"); the cloud's is usable.
+    const generate = vi.fn<ModeGenerate>(async (prompt, output, mode) => ({
+      prompt,
+      output,
+      text: JSON.stringify({
+        questions: [question('Q?', mode === InferenceMode.ONLY_IN_CLOUD ? ['B'] : ['a'])],
+      }),
+      source: mode === InferenceMode.ONLY_IN_CLOUD ? 'cloud' : 'on-device',
+      durationMs: 5,
+    }));
+    const run = await runTask(quizTask, 'Notes', context(), { generate });
+    expect(run).toMatchObject({ status: 'done', source: 'cloud', escalated: true });
+  });
+
+  it('writes questions per chunk offline and caps the quiz', async () => {
+    let n = 0;
+    const generate = fakeClient(() =>
+      JSON.stringify({ questions: [question(`Q${n++}?`), question(`Q${n++}?`)] }),
+    );
+    const run = await runTask(quizTask, longText, context({ online: false }), { generate });
+
+    expect(run.status).toBe('done');
+    if (run.status !== 'done') return;
+    expect(run.decision.strategy).toBe('chunked');
+    expect(generate.mock.calls.every(([, , mode]) => mode === InferenceMode.ONLY_ON_DEVICE)).toBe(
+      true,
+    );
+    expect(run.data.questions.length).toBeLessThanOrEqual(quizQuestionCountFor(longText.length));
+  });
+});
+
+describe('explainTask', () => {
+  const EXPLAIN = JSON.stringify({ explanation: 'Plants make food.', example: 'Like cooking.' });
+
+  it('runs one on-device pass, in the language of the whole material', async () => {
+    const generate = fakeClient(() => EXPLAIN);
+    const task = explainTask({
+      topic: 'La photosynthèse',
+      materialText:
+        'La photosynthèse est le processus par lequel les plantes fabriquent leur nourriture.',
+    });
+    const run = await runTask(task, 'chlorophylle', context(), { generate });
+
+    expect(run).toMatchObject({ status: 'done', source: 'on-device' });
+    expect(generate).toHaveBeenCalledOnce();
+    const [prompt, output, mode] = generate.mock.calls[0] ?? [];
+    expect(output).toBe('explain');
+    expect(mode).toBe(InferenceMode.PREFER_ON_DEVICE);
+    expect(prompt).toContain('Write everything in French');
+    expect(prompt).toContain('La photosynthèse');
+  });
+
+  it('is reported as not runnable offline without the on-device model', async () => {
+    const generate = fakeClient(() => EXPLAIN);
+    const run = await runTask(
+      explainTask({}),
+      'passage',
+      context({ online: false, onDevice: 'unsupported' }),
+      { generate },
+    );
+    expect(run).toMatchObject({ status: 'queued' });
+    expect(generate).not.toHaveBeenCalled();
+  });
+});
+
+describe('transcribeTask', () => {
+  const image = { mimeType: 'image/jpeg' as const, data: 'BASE64' };
+
+  it('sends the photo with the prompt, on-device first', async () => {
+    const generate = fakeClient(() => JSON.stringify({ title: 'Cells', text: 'Mitosis...' }));
+    const run = await runTask(transcribeTask(image), '', context(), { generate });
+
+    expect(run).toMatchObject({ status: 'done', source: 'on-device' });
+    expect(generate).toHaveBeenCalledWith(
+      expect.stringContaining('photo'),
+      'transcribe',
+      InferenceMode.PREFER_ON_DEVICE,
+      [image],
+    );
+  });
+
+  it('keeps the photo on the correction retry and accepts "no readable notes"', async () => {
+    const answers = ['not json', JSON.stringify({ title: '', text: '' })];
+    const generate = fakeClient(() => answers.shift() ?? '');
+    const run = await runTask(transcribeTask(image, { index: 1, total: 3 }), '', context(), {
+      generate,
+    });
+
+    expect(run).toMatchObject({ status: 'done', data: { text: '' } });
+    expect(generate.mock.calls.every(([, , , images]) => images?.[0] === image)).toBe(true);
+    expect(generate.mock.calls[0]?.[0]).toContain('photo 2 of 3');
   });
 });
 

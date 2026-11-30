@@ -28,6 +28,32 @@ export const RESPONSE_SCHEMAS: Readonly<Record<OutputKind, ObjectSchema>> = {
       }),
     },
   }),
+  quiz: Schema.object({
+    properties: {
+      questions: Schema.array({
+        items: Schema.object({
+          properties: {
+            question: Schema.string(),
+            answer: Schema.string(),
+            distractors: Schema.array({ items: Schema.string() }),
+            explanation: Schema.string(),
+          },
+        }),
+      }),
+    },
+  }),
+  explain: Schema.object({
+    properties: {
+      explanation: Schema.string(),
+      example: Schema.string(),
+    },
+  }),
+  transcribe: Schema.object({
+    properties: {
+      title: Schema.string(),
+      text: Schema.string(),
+    },
+  }),
 };
 
 /**

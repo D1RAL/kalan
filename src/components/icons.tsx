@@ -72,6 +72,16 @@ const P = {
   notes: ['M6 3h9l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z', 'M14 3v5h5', 'M9 13h6', 'M9 17h4'],
   spark: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z'],
   upload: ['M12 15V4', 'M7 9l5-5 5 5', 'M5 15v4h14v-4'],
+  quiz: [
+    'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z',
+    'M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.4',
+    'M12 17h.01',
+  ],
+  x: ['M7 7l10 10', 'M17 7 7 17'],
+  camera: [
+    'M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z',
+    'M12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+  ],
 } as const;
 
 export const BoltIcon = (props: IconProps) => <PathIcon paths={P.bolt} {...props} />;
@@ -95,6 +105,9 @@ export const CardsIcon = (props: IconProps) => <PathIcon paths={P.cards} {...pro
 export const NotesIcon = (props: IconProps) => <PathIcon paths={P.notes} {...props} />;
 export const SparkIcon = (props: IconProps) => <PathIcon paths={P.spark} {...props} />;
 export const UploadIcon = (props: IconProps) => <PathIcon paths={P.upload} {...props} />;
+export const QuizIcon = (props: IconProps) => <PathIcon paths={P.quiz} {...props} />;
+export const XIcon = (props: IconProps) => <PathIcon paths={P.x} {...props} />;
+export const CameraIcon = (props: IconProps) => <PathIcon paths={P.camera} {...props} />;
 
 /** Kalan logo mark: an open notebook with a spark. */
 export function LogoMark(props: IconProps) {

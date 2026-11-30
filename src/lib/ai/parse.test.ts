@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { extractJson, parseStructured } from './parse';
-import { flashcardsSchema, normalizeFlashcards, normalizeSummary, summarySchema } from './schemas';
+import {
+  flashcardsSchema,
+  normalizeFlashcards,
+  normalizeQuiz,
+  normalizeSummary,
+  quizSchema,
+  summarySchema,
+} from './schemas';
 
 describe('extractJson', () => {
   it('parses plain JSON', () => {
@@ -79,5 +86,32 @@ describe('normalizers', () => {
     ];
     expect(normalizeFlashcards({ cards }).cards).toHaveLength(2);
     expect(normalizeFlashcards({ cards }, 1).cards).toEqual([cards[0]]);
+  });
+
+  it('cleans quiz questions: duplicate questions, wrong answers that repeat the right one', () => {
+    const q = (question: string, distractors: string[]) => ({
+      question,
+      answer: 'Mitochondria',
+      distractors,
+      explanation: 'They make ATP.',
+    });
+    const out = normalizeQuiz({
+      questions: [
+        q('What powers the cell?', [
+          'mitochondria',
+          'Nucleus',
+          'nucleus',
+          'Ribosome',
+          'Golgi',
+          'Vacuole',
+        ]),
+        q('what powers the cell', ['Nucleus']),
+        q('Which organelle makes ATP?', ['Mitochondria!']),
+      ],
+    });
+    // The duplicate question is dropped, and so is the one whose only wrong answer was the right one.
+    expect(out.questions).toHaveLength(1);
+    expect(out.questions[0]?.distractors).toEqual(['Nucleus', 'Ribosome', 'Golgi']);
+    expect(quizSchema.safeParse({ questions: [q('Q?', [])] }).success).toBe(false);
   });
 });

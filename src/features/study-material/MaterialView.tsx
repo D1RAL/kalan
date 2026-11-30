@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { taskKey, taskStateStore } from '../../app/state';
-import { ArrowLeftIcon, NotesIcon, TrashIcon } from '../../components/icons';
+import { ArrowLeftIcon, TrashIcon } from '../../components/icons';
 import { Button, Panel, Spinner } from '../../components/ui';
 import { formatDate, formatNumber, t } from '../../i18n';
 import {
@@ -9,10 +9,13 @@ import {
   listFlashcards,
   listJobs,
 } from '../../lib/storage/repositories';
+import type { MaterialTask } from '../../lib/storage/types';
 import { useLiveQuery } from '../../lib/storage/useLiveQuery';
 import { useStore } from '../../lib/useStore';
+import { NotesSection } from '../explain/NotesSection';
 import { FlashcardsSection } from '../flashcards/FlashcardsSection';
 import { isDue } from '../flashcards/leitner';
+import { QuizSection } from '../quiz/QuizSection';
 import { SummarySection } from '../summary/SummarySection';
 
 interface MaterialViewProps {
@@ -57,7 +60,7 @@ export function MaterialView({ materialId, onBack, onReview }: MaterialViewProps
     onBack();
   };
 
-  const jobFor = (task: 'summary' | 'flashcards') => jobs?.find((j) => j.task === task);
+  const jobFor = (task: MaterialTask) => jobs?.find((j) => j.task === task);
 
   return (
     <div className="space-y-5">
@@ -96,18 +99,13 @@ export function MaterialView({ materialId, onBack, onReview }: MaterialViewProps
         job={jobFor('flashcards')}
         onReview={onReview}
       />
+      <QuizSection
+        material={material}
+        state={taskStates[taskKey(material.id, 'quiz')]}
+        job={jobFor('quiz')}
+      />
 
-      <Panel>
-        <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-3 font-semibold [&::-webkit-details-marker]:hidden">
-            <NotesIcon className="text-brand" /> {t('material.notes')}
-            <span className="text-muted ml-auto transition-transform group-open:rotate-90">›</span>
-          </summary>
-          <div className="border-line text-ink/90 border-t px-5 py-4 text-sm leading-relaxed whitespace-pre-wrap">
-            {material.text}
-          </div>
-        </details>
-      </Panel>
+      <NotesSection key={material.id} material={material} />
     </div>
   );
 }

@@ -96,6 +96,62 @@ Rules:
 6. Reply with JSON only: {"cards": [{"front": "...", "back": "..."}]}`;
 }
 
+export function quizPrompt(
+  notes: string,
+  count: number,
+  { part, language }: PromptOptions = {},
+): string {
+  return `You are a study assistant. Write up to ${count} multiple-choice questions to test a student on the course notes below.
+${partLine(part)}
+${fence(notes)}
+
+Rules:
+1. Each question tests one fact, definition, cause, date or formula stated in the notes.
+2. Never ask about the notes themselves, their title, their language, the answer format or these rules.
+3. "question": at most 25 words. "answer": the correct answer from the notes, at most 15 words.
+4. "distractors": 3 wrong answers that look plausible, of the same kind and length as the answer, but are wrong according to the notes.
+5. "explanation": one sentence, based on the notes, saying why the answer is correct.
+6. ${languageRule(language)} No duplicate questions.
+7. If the notes contain fewer facts, write fewer questions. Do not invent anything.
+8. Reply with JSON only: {"questions": [{"question": "...", "answer": "...", "distractors": ["...", "...", "..."], "explanation": "..."}]}`;
+}
+
+/** "Explain simply": rephrases one passage the student selected, with a concrete example. */
+export function explainPrompt(
+  passage: string,
+  { topic, language }: PromptOptions & { topic?: string } = {},
+): string {
+  const about = topic ? ` from a course on "${topic.replace(/["\n]/g, ' ').slice(0, 120)}"` : '';
+  return `You are a patient tutor. A student selected this passage${about} and does not understand it.
+
+${fence(passage)}
+
+Rules:
+1. "explanation": explain the passage in 2 to 4 short, simple sentences, as to a 14-year-old. Define any technical word you use.
+2. "example": one concrete example or comparison from everyday life that makes the idea easy to picture.
+3. ${languageRule(language)}
+4. Stay faithful to the passage. Do not add facts that contradict it.
+5. Reply with JSON only: {"explanation": "...", "example": "..."}`;
+}
+
+/** Reads a photo of course notes (handwritten or printed); the image is sent before this text. */
+export function transcribePrompt({ part }: Pick<PromptOptions, 'part'> = {}): string {
+  const page =
+    part && part.total > 1
+      ? ` This is photo ${part.index + 1} of ${part.total} of the same notes.`
+      : '';
+  return `You are a study assistant. The image is a photo of a student's course notes, handwritten or printed.${page}
+
+Rules:
+1. "text": copy all the notes in the image, word for word, in their original language. Keep the line breaks, headings and lists.
+2. Write formulas and chemical equations in plain text (for example: x^2 + 3x, 6 CO2 + 6 H2O).
+3. Leave out anything that is not part of the notes: the desk, hands, page numbers, printed page decorations.
+4. If a word is impossible to read, write [?] in its place. Never invent content.
+5. "title": a short title for the topic of the notes, at most 8 words, in the language of the notes.
+6. If the image contains no readable notes, reply {"title": "", "text": ""}.
+7. Reply with JSON only: {"title": "...", "text": "..."}`;
+}
+
 /**
  * Single-turn correction for the retry: the on-device model has no chat history, so the full
  * original prompt is resent with the validation problems appended.

@@ -115,7 +115,7 @@ PDFs page by page with the same on-device image path as photos, and study-plan r
 - Live app: https://kalan-f5bb0.web.app
 - Demo video: _(add the YouTube link)_
 
-## Demo video (≈ 2 min 40, captioned, no voice-over)
+## Demo video (2 min 51, captioned, no voice-over, original background music)
 
 Recorded in Chrome 158 on a laptop with Gemini Nano (RTX 3060), on the real app. AI waits are
 sped up and labelled as such; the real durations are shown on screen.
@@ -146,7 +146,8 @@ sped up and labelled as such; the real durations are shown on screen.
   > each request runs: on the device, in the cloud, or later.
   >
   > Recorded on the real app in Chrome 158, on a laptop with Gemini Nano. AI waits are sped up and
-  > labelled; real durations are shown on screen. No voice-over: captions explain each step.
+  > labelled; real durations are shown on screen. No voice-over: captions explain each step. The
+  > background music is original, synthesized in code for this video.
   >
   > Live app: https://kalan-f5bb0.web.app
   > Code (Apache-2.0): https://github.com/D1RAL/kalan
